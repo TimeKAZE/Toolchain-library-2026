@@ -1,0 +1,49 @@
+/* ============================================================
+   中英导读_文章 / bilingual_reading_article
+   tokens · 字体与字号
+   ------------------------------------------------------------
+   全站唯一的字体栈与字号阶梯。
+
+   中英混排的关键在这条规则：一条 font-family 里「拉丁在前、汉字在后」，
+   浏览器按字符回退 —— 英文命中 Source Serif 4，它没有的汉字自动落到
+   思源宋体。两套同属 Adobe 的 Source 体系，气质一致，不会打架。
+   所以永远不要在 --font-serif 前面插任何含汉字的设计字体。
+
+   字号一律用 clamp(最小值, 基准 + 视口增量, 最大值)，
+   三端只调断点里的极值，不重写整套阶梯。
+   ============================================================ */
+
+/* ============ 00 基础 · 设计变量：字体与字号 ============ */
+:root{
+  /* ---------- 字体栈 ---------- */
+  /* 中文黑体：MiSans 内嵌在最前，任何设备上都一致；后面只是兜底 */
+  --font-sans: "MiSans", -apple-system, BlinkMacSystemFont, "PingFang SC",
+               "HarmonyOS Sans SC", "Hiragino Sans GB", "Noto Sans SC",
+               "Microsoft YaHei", sans-serif;
+  /* 拉丁衬线在前：英文走 Source Serif 4，汉字它没有、自动落到思源宋体。
+     两套同属 Adobe 的 Source 体系，中英混排不会打架。 */
+  --font-serif:"Source Serif 4", "Noto Serif SC", "Songti SC", Georgia,
+               "Source Han Serif SC", "SimSun", serif;
+  --font-mono: ui-monospace, "SF Mono", "Menlo", "Consolas", monospace;
+
+  /* ---------- 字号阶梯（手机 → PAD → 网页） ---------- */
+  --fs-body:  clamp(17px, 15.9px + 0.31vw, 19.5px);   /* 英文正文，全页基准 */
+  --fs-h1:    clamp(29px, 20px + 2.4vw, 46px);        /* 主标题 */
+  --fs-h2:    clamp(20px, 16.6px + 0.5vw, 21.5px);    /* 小节标题 */
+  --fs-lead:  clamp(16px, 15px + 0.3vw, 18px);        /* 次标题 / 图注主句 */
+  --fs-zh:    clamp(15px, 14.4px + 0.2vw, 16.5px);    /* 中文对照层 */
+  --fs-meta:  clamp(11.5px, 11px + 0.12vw, 12.5px);   /* 参数 / 图注 / 小标签 */
+
+  /* 三枚定值小字：等宽疏排的"机器标记"，不参与流式缩放，
+     否则小屏上会糊成一团，大屏上又会显得松散 */
+  --fs-micro: 9.5px;   /* .tag / .box-title small / .next .lab */
+  --fs-btn:   10px;    /* .tr-btn 中译开关 */
+  --fs-ui:    11px;    /* .tb-switch-lab 顶栏「中译」 */
+
+  /* ---------- 行高 ----------
+     英文衬线字面矮、中文汉字占满字身，所以中文层要略松一点，
+     两者并排时行距才看着一样。 */
+  --lh-body: 1.85;   /* 界面正文 */
+  --lh-en:   1.78;   /* 英文正文 */
+  --lh-zh:   1.82;   /* 中文对照层 */
+}

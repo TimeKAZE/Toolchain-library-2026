@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#FBF8F1" />
+
+<!-- ============================================================
+     结构契约：节数,术语表条数
+     生成完把这两个数字改成实际值。probe 会拿它断言「没有误删一节、
+     没有少写一条术语」——数字由页面自己声明，不依赖文件名。
+     留着占位符不写也能跑，只是这两项不检查。
+     ============================================================ -->
+<meta name="bra-contract" content="[[节数]],[[术语条数]]" />
+
+<!-- ============================================================
+     ① 页面标题：英文名 · 中文名 · 文集名 期号
+     三端（手机 / 平板 / 桌面）共用这一个文件，不用做第二份。
+     ============================================================ -->
+<title>[[English Title]] · [[中文标题]] · [[文集名 期号]]</title>
+
+<!-- ============================================================
+     样式层 · 加载顺序不能调换
+     tokens 三件套必须先到：后面的文件全靠它们定义的颜色 / 字号 / 栏宽。
+     这些文件生成后不需要改任何一个字。
+     ============================================================ -->
+<link rel="stylesheet" href="css/bilingual_reading/bilingual_reading_article.tokens.color.css" />
+<link rel="stylesheet" href="css/bilingual_reading/bilingual_reading_article.tokens.type.css" />
+<link rel="stylesheet" href="css/bilingual_reading/bilingual_reading_article.tokens.layout.css" />
+<link rel="stylesheet" href="css/bilingual_reading/bilingual_reading_article.fonts.css" />
+<link rel="stylesheet" href="css/bilingual_reading/bilingual_reading_article.base.css" />
+<link rel="stylesheet" href="css/bilingual_reading/bilingual_reading_article.topbar.css" />
+<link rel="stylesheet" href="css/bilingual_reading/bilingual_reading_article.article.css" />
+<!-- 文本标记：独立组件，自带断点，所以排在 responsive 之前、article 之后 -->
+<link rel="stylesheet" href="css/bilingual_reading/bilingual_reading_article.mark.css?v=123" />
+<link rel="stylesheet" href="css/bilingual_reading/bilingual_reading_article.responsive.css" />
+</head>
+<body>
+
+<!--
+  [[译文标题]]
+  ─────────────────────────────────────────────────────────
+  ▍来源
+  [[源文件路径]]（[[译者]]，英文 + 中译）
+
+  ▍内容上的处理（源文件不完美时，逐条写在这里，别默默改）
+  ① [[例如：某几段源文件没有中译，已补译并标注「补译」]]
+  ② [[例如：OCR 断字与错字，按最省改动修掉，未改措辞]]
+  ③ [[例如：中译不是逐段对译，一处英文对两处中文，是有意的]]
+
+  ▍正文分成 [[N]] 节，依据是原文自己的结构（不是按段数平摊）
+    [[01 小标题 —— 英文几段]]
+    [[02 小标题 —— 英文几段]]
+
+  ▍其余约定（组件细节、三端断点、字数统计、文本标记与记笔记）
+  见 SKILL.md 与本工程各文件头，这里不再重复。
+-->
+
+<div class="progress tb-low" id="progress" role="presentation"></div>
+
+<!-- ============================================================
+     01 顶栏 / TOPBAR
+     浮层，不占文档流。显隐由 motion.js 按滚动方向控制。
+     三颗控件：中译总开关、书签、回到顶部。生成时一个字都不用改。
+     ============================================================ -->
+<header class="topbar show" id="topbar">
+  <div class="tb-actions">
+    <button class="tb-switch" id="allzh" type="button" aria-pressed="false"
+            aria-label="显示全部中译" title="显示全部中译">
+      <span class="tb-switch-lab">中译</span>
+      <span class="tb-switch-track" aria-hidden="true"><i></i></span>
+    </button>
+    <!-- 书签：记下当前读到哪，之后一点就回来（状态与位置由 motion.js 管） -->
+    <button class="tb-btn" id="tbbm" type="button" aria-pressed="false"
+            aria-label="在这里加书签" title="在这里加书签">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path class="bm-face" d="M21.0846 14.6226L14.6315 21.0756C14.2939 21.4136 13.8358 21.6035 13.3581 21.6035C12.8803 21.6035 12.4222 21.4136 12.0845 21.0756L4 13V4H13L21.0846 12.0845C21.7825 12.7866 21.7825 13.9205 21.0846 14.6226Z" stroke-width="2" stroke-linejoin="round" stroke="currentColor"/>
+        <path d="M9.25 10.5C9.94035 10.5 10.5 9.94035 10.5 9.25C10.5 8.55965 9.94035 8 9.25 8C8.55965 8 8 8.55965 8 9.25C8 9.94035 8.55965 10.5 9.25 10.5Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/>
+      </svg>
+    </button>
+    <button class="tb-btn" id="tbtop" type="button" aria-label="回到顶部" title="回到顶部">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M12.0042 7.05078V21.0005" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+        <path d="M6 13L12 7L18 13" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+        <path d="M6 3H18" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<main class="page">
+
+  <!-- ============================================================
+       刊头区：02 文章分类 → 03 主标题 → 04 次标题 → 05 参数统计
+               → 06 主图 + 主图描述 → 07 贴士
+       ============================================================ -->
+  <header class="art-head">
+
+    <!-- ---------- 02 文章分类（栏目 / 主题标签） ----------
+         一个英文栏目名 + 一个中文主题，中间用 · 隔开。 -->
+    <div class="kicker"><i></i><span>[[Column]] · [[中文主题]]</span></div>
+
+    <!-- ---------- 03 主标题：英文主标题 + 中文主标题 ----------
+         <br /> 是手动断行：标题短就删掉，别硬塞。
+         英文标题全大写开头、不加引号；中文标题不加书名号。 -->
+    <h1 lang="en">[[English<br />Title]]</h1>
+
+    <p class="h1-cn">[[中文标题]]</p>
+
+    <!-- ---------- 04 次标题（一句话导语） ----------
+         这是编辑按语，不是原文句子：用一句话说清「这篇文章在讲什么」，
+         20 词以内，带一个具体的细节，不写「本文探讨了…」。 -->
+    <p class="deck" lang="en">[[One sentence that says what this piece is actually about.]]</p>
+
+    <!-- ---------- 05 参数统计：日期 · 期号 · 字数（字数由 stats.js 估算后写入） ----------
+         日期用 YYYY.MM.DD；期号写「文集名 Ch.NN」；
+         字数那一格不要手填，stats.js 会把 #wordcount 改成真实值。 -->
+    <div class="meta">
+      <span><b>[[2026.01.01]]</b></span>
+      <span class="dot"></span>
+      <span>[[文集名]] Ch.[[NN]]</span>
+      <span class="dot"></span>
+      <span id="wordcount">≈ 0 words</span>
+    </div>
+
+    <!-- ---------- 06 主图（自动生成的封面） ----------
+         纯 SVG 手绘，整块可换成 <img src="…">。
+         下面这张是通用骨架：三层水平带 + 一条竖轴 + 角标，
+         不含具体语义，所以换成什么内容都不违和。生成时按文章内容改这几处：
+           · aria-label 写清这张图画了什么（读屏器读它）
+           · 层数与层名（这里的 THREE / 三）
+           · 竖轴位置与三个圆点（表示"此刻"落在哪一层）
+           · 角标的期号与日期
+         fill/stroke 的色值有意写死，没有换成 CSS 变量——
+         它是一幅可以整块拷出去单独用的插图，不该依赖页面的 --olive / --rust。 -->
+    <figure class="hero">
+      <div class="hero-art">
+        <svg viewBox="0 0 600 400" role="img" aria-label="[[Three stacked horizontal bands, crossed by a vertical axis marking the present moment]]">
+          <!-- 背景细网格 -->
+          <g stroke="#23211E" stroke-opacity=".055" stroke-width="1">
+            <line x1="0" y1="100" x2="600" y2="100"/>
+            <line x1="0" y1="200" x2="600" y2="200"/>
+            <line x1="0" y1="300" x2="600" y2="300"/>
+            <line x1="150" y1="0" x2="150" y2="400"/>
+            <line x1="300" y1="0" x2="300" y2="400"/>
+            <line x1="450" y1="0" x2="450" y2="400"/>
+          </g>
+
+          <!-- 三层水平带（自上而下 = 由新到旧，或由抽象到具体） -->
+          <g stroke="#23211E" stroke-opacity=".18" stroke-width="1">
+            <line x1="40" y1="150" x2="560" y2="150"/>
+            <line x1="40" y1="220" x2="560" y2="220"/>
+            <line x1="40" y1="290" x2="560" y2="290"/>
+          </g>
+
+          <!-- 三层名称（左）＋ 圆点（轴上） -->
+          <g font-family="'Source Serif 4', Georgia, serif" letter-spacing="2.2">
+            <text x="40" y="142" font-size="10" fill="#455571">[[LAYER ONE]]</text>
+            <text x="40" y="212" font-size="10" fill="#4F5C3B">[[LAYER TWO]]</text>
+            <text x="40" y="282" font-size="10" fill="#8A4F32">[[LAYER THREE]]</text>
+          </g>
+          <g font-family="var(--font-sans)" font-size="8.5" fill="#23211E" fill-opacity=".42">
+            <text x="40" y="162">[[第一层中文名]]</text>
+            <text x="40" y="232">[[第二层中文名]]</text>
+            <text x="40" y="302">[[第三层中文名]]</text>
+          </g>
+
+          <!-- 竖直轴：一条虚线，与三层各交于一点，标出"此刻"落在哪 -->
+          <g>
+            <line x1="336" y1="115" x2="336" y2="322"
+                  stroke="#23211E" stroke-opacity=".30" stroke-width="1"
+                  stroke-dasharray="3 5"/>
+            <circle cx="336" cy="150" r="3.2" fill="#455571" fill-opacity=".8"/>
+            <circle cx="336" cy="220" r="3.2" fill="#4F5C3B" fill-opacity=".8"/>
+            <circle cx="336" cy="290" r="3.2" fill="#8A4F32" fill-opacity=".8"/>
+          </g>
+          <text x="336" y="107" text-anchor="middle" font-size="9" letter-spacing="2.2"
+                font-family="ui-monospace, Menlo, monospace" fill="#23211E" fill-opacity=".42">NOW</text>
+
+          <!-- 图题（居中，全大写，字距拉开） -->
+          <text x="300" y="360" text-anchor="middle" font-size="11.5" letter-spacing="4"
+                font-family="'Source Serif 4', Georgia, serif"
+                fill="#23211E" fill-opacity=".5">[[FIGURE TITLE]]</text>
+
+          <!-- 角标 -->
+          <g font-family="ui-monospace, Menlo, monospace" fill="#23211E" fill-opacity=".38">
+            <text x="26" y="34" font-size="9" letter-spacing="2.2">FIG. 01</text>
+            <text x="574" y="34" font-size="9" letter-spacing="2.2" text-anchor="end">[[2026 / 01]]</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- 主图描述：英文图注 + 中文图注
+           英文图注 15–25 词，说清图里有什么、它们什么关系；中文图注照译，别缩写。 -->
+      <figcaption>
+        <span class="fig-mark">FIG.01</span><span class="fig-en">[[What the figure shows, and how the parts relate.]]</span>
+        <span class="fig-cn">[[图上有什么，各部分是什么关系。]]</span>
+      </figcaption>
+    </figure>
+
+    <!-- ---------- 07 贴士：标注统计 + 交互提示 ----------
+         #kcount 由 stats.js 按页面里实际的 .k 数量覆盖，这里写个大概即可；
+         #wcount 由 align.js 写入真实组数，保持 0。 -->
+    <div class="marked">
+      <span class="ring"></span>
+      <span>已为你标注 <b id="kcount">0</b> 个术语 · <b id="wcount">0</b> 组词级对照 · 选单词看对应词，选一段看整句译文</span>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       正文区：08 引言 → 09 正文（小节 01–NN）→ 10 END
+               → 11 术语区 → 12 下篇预告 → 13 底栏
+
+       ⚠ 08 与 09 里的文字是**示范内容**（讲这个阅读器自己），
+         连同词表里的同名条目一起整块换掉，别在原句上改。
+         换成什么由文章决定，但结构照这个来：
+         一个可独立对应的分句＝一个 .seg，中英同名 data-a。
+       ============================================================ -->
+  <article class="body">
+
+    <!-- ---------- 08 引言 ----------
+         编辑按语，不是原文句子：三句，切成 L1–L3（词表键就写 "L1"…）。
+         说的事都来自原文，不添原文没有的信息。
+         中译与英文一样切三段，data-a 同名。 -->
+    <p class="lede" lang="en"><span class="seg" data-a="L1">The translation and the original live in two different places.</span> <span class="seg" data-a="L2">This page puts them back together, and lets you lower the Chinese only where you need it.</span> <span class="seg" data-a="L3">Point at one sentence, and the other side lights up.</span></p>
+    <p class="lede-cn"><span class="seg" data-a="L1">译文和原文被放在了两个地方。</span><span class="seg" data-a="L2">这一页把它们放回同一处，中文只在你需要的地方放下来。</span><span class="seg" data-a="L3">你指着哪一句，另一侧就亮起来。</span></p>
+
+    <!-- ============================================================
+         09 正文 · 小节 01　[[中文副题]]
+
+         ▍切小节：按原文自己的大标题 / 段落群切，不要按段数平摊。
+           一节里英文可以有好几段（<p>），中译对应几段。
+         ▍切意群（.seg[data-a]）：一个可独立对应的分句＝一个 data-a，
+           英文与中文用同一个值。配对靠值不靠位置，顺序不一致没关系；
+           中文侧同一个 data-a 出现两次也合法（中译常把一句拆成两句）。
+         ▍术语（<span class="k" data-k="x">）：两侧都要包同一个 data-k，
+           只包一侧＝选中永远亮不出东西。术语要收进 11 术语表。
+         ============================================================ -->
+    <section class="sec">
+      <div class="sec-head">
+        <span class="sec-num">01</span>
+        <div>
+          <h2 lang="en">[[Section Heading]]</h2>
+          <span class="sec-cn">[[中文副题]]</span>
+        </div>
+      </div>
+      <div class="en" lang="en">
+        <p><span class="seg" data-a="a1">English is the body text.</span> <span class="seg" data-a="a2">The Chinese waits underneath, folded, until you ask for it.</span> <span class="seg" data-a="a3">A single word is enough to bring the matching clause up, and a <span class="k" data-k="bookmark">bookmark</span> holds the place you stopped at.</span></p>
+      </div>
+      <div class="tr" lang="zh-CN">
+        <span class="tag">中译</span>
+        <p class="zh"><span class="seg" data-a="a1">英文是正文。</span><span class="seg" data-a="a2">中文藏在下面，折叠着，等你要它。</span><span class="seg" data-a="a3">一个词就够把对应的分句带出来，而一枚<span data-k="bookmark">书签</span>守住你停下的地方。</span></p>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         09 正文 · 小节 02　[[中文副题]]
+         一节多段的写法：英文侧每个 <p> 各自若干 .seg，
+         中文侧对应几个 <p class="zh">，data-a 继续往下编（a4、a5…）。
+         ============================================================ -->
+    <section class="sec">
+      <div class="sec-head">
+        <span class="sec-num">02</span>
+        <div>
+          <h2 lang="en">[[Section Heading]]</h2>
+          <span class="sec-cn">[[中文副题]]</span>
+        </div>
+      </div>
+      <div class="en" lang="en">
+        <p><span class="seg" data-a="a1">Marks live on the article, not in a separate notebook.</span> <span class="seg" data-a="a2">Bold, underline, strike and highlight can all stack on one passage.</span></p>
+        <p><span class="seg" data-a="a3">A bookmark remembers a paragraph, not a scroll offset.</span> <span class="seg" data-a="a4">Unfold the translation, resize the window — it still lands on the same sentence.</span></p>
+      </div>
+      <div class="tr" lang="zh-CN">
+        <span class="tag">中译</span>
+        <p class="zh"><span class="seg" data-a="a1">标记长在文章上，不另开一个本子。</span><span class="seg" data-a="a2">加粗、下划线、划掉、荧光笔，四种可以叠在同一段字上。</span></p>
+        <p class="zh"><span class="seg" data-a="a3">书签记的是哪一段，不是第几像素。</span><span class="seg" data-a="a4">放下译文、拉宽窗口，回去的仍是同一句话。</span></p>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         09 正文 · 引用卡（可选，插在两节之间）
+         原文里若有值得单独拎出来的一句话，才用；没有就整块删掉。
+         .pull-cn 写中文出处，英文 blockquote 里保持原文。
+         ============================================================ -->
+    <figure class="pull">
+      <blockquote lang="en">Reading in a second language was never hard because of the language. It was hard because of the friction around it.</blockquote>
+      <figcaption>— [[Author Name]]<span class="pull-cn">[[作者中文名]]</span></figcaption>
+    </figure>
+
+    <!-- ---------- 10 END（正文结束标记） ---------- -->
+    <div class="end-mark">END</div>
+
+    <!-- ============================================================
+         文末区：11 术语区 → 12 下篇预告 → 13 底栏
+         ============================================================ -->
+    <section class="foot">
+
+      <!-- ---------- 11 术语区 ----------
+           收 8–18 条本章真正用到的术语，每条：英文 + 中文 + 一句解释。
+           解释要具体（说清它在这篇文章里指什么），不要写词典定义。
+           条目顺序按在正文里出现的先后。 -->
+      <div class="box-title" lang="en">Glossary <small>本章术语</small></div>
+      <dl class="glossary">
+        <div>
+          <dt lang="en">[[Term]]<span class="dt-cn">[[中文术语]]</span></dt>
+          <dd>[[它在这篇文章里具体指什么。]]</dd>
+        </div>
+        <div>
+          <dt lang="en">[[Term]]<span class="dt-cn">[[中文术语]]</span></dt>
+          <dd>[[它在这篇文章里具体指什么。]]</dd>
+        </div>
+        <div>
+          <dt lang="en">[[Term]]<span class="dt-cn">[[中文术语]]</span></dt>
+          <dd>[[它在这篇文章里具体指什么。]]</dd>
+        </div>
+      </dl>
+
+      <!-- ---------- 12 下篇预告 ----------
+           单篇时整块删掉；多章时改成整块可点的 <a>，href 指向下一章。
+           末章可以指回第一章，lab 写 PREVIOUS CHAPTER。 -->
+      <a class="next" href="[[article-ch02.html]]">
+        <span class="lab">NEXT CHAPTER</span>
+        <p lang="en">[[What the next chapter takes up.]]</p>
+        <p class="next-cn">[[下一章接着谈什么。]]</p>
+      </a>
+
+      <!-- ---------- 13 底栏（刊名 / 期号，无交互） ---------- -->
+      <div class="colophon">
+        <span><b>[[DESIGN FRONTIER]]</b> · [[刊名]] · [[主题]]</span>
+        <span>[[November 2026]] · Chapter [[NN]]</span>
+      </div>
+    </section>
+
+  </article>
+</main>
+
+<!-- ============================================================
+     脚本层 · 加载顺序不能调换
+     1 lexicon  本章词表，align 要先读到它
+     2 motion   顶栏显隐 / 进度线 / 书签 / 回到顶部
+     3 fold     中译折叠与总开关
+     4 align    中英对照引擎，往外抛 BRA.pairs
+     5 stats    最后收口，把三处统计数字写进页面
+     6 mark     文本标记与记笔记，与 1–5 完全不通信
+     多章时把第 1 行换成对应的 lexicon.<章>.js，其余不动。
+     ============================================================ -->
+<script src="js/bilingual_reading/bilingual_reading_article.lexicon.js"></script>
+<script src="js/bilingual_reading/bilingual_reading_article.motion.js"></script>
+<script src="js/bilingual_reading/bilingual_reading_article.fold.js"></script>
+<script src="js/bilingual_reading/bilingual_reading_article.align.js"></script>
+<script src="js/bilingual_reading/bilingual_reading_article.stats.js"></script>
+<script src="js/bilingual_reading/bilingual_reading_article.mark.js?v=123"></script>
+</body>
+</html>

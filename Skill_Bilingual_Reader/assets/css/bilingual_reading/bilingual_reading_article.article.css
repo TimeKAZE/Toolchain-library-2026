@@ -1,0 +1,548 @@
+/* ============================================================
+   中英导读_文章 / bilingual_reading_article
+   article · 02–13 内容组件
+   ------------------------------------------------------------
+   本文件只放「稿件本身」的样式，按页面从上到下的顺序排列：
+
+     刊头区   02 文章分类 → 03 主标题 → 04 次标题
+              → 05 参数统计 → 06 主图 → 07 贴士
+     正文区   08 引言 → 09 正文·小节
+              → 中英对照荧光笔 → 中译折叠 → 引用卡
+     文末区   10 END → 11 术语区 → 12 下篇预告 → 13 底栏
+
+   顺序是有意的：越靠后越"里层"，出问题时从头往下查即可。
+   断点不在这里，全部集中在 responsive.css。
+   ============================================================ */
+
+/* ============ 刊头区（02 文章分类 → 07 贴士） ============ */
+
+/* ---------- 02 文章分类 ---------- */
+.kicker{
+  display:flex; align-items:center; gap:9px;
+  font-size:var(--fs-meta);
+  letter-spacing:.2em;
+  color:var(--ink-faint);
+  text-transform:uppercase;
+  margin-bottom:clamp(16px,2.4vw,22px);
+}
+.kicker i{
+  width:5px; height:5px; border-radius:50%;
+  background:var(--rust); flex:none;
+}
+.kicker span{ letter-spacing:.14em; }
+
+/* ---------- 03 主标题（h1 英文 + .h1-cn 中文） ---------- */
+h1{
+  font-family:var(--font-serif);
+  font-size:var(--fs-h1);
+  line-height:1.22;
+  /* Source Serif 4 的 700 比原来的 Iowan 700 明显重，降一档才回到同样的视觉重量 */
+  font-weight:600;
+  letter-spacing:.005em;
+  margin:0 0 clamp(6px,.9vw,10px);
+  color:var(--ink);
+  text-wrap:balance;
+}
+/* 中文主标题：作为双语刊头，压在英文主标题下方 */
+.h1-cn{
+  font-family:var(--font-serif);
+  font-size:calc(var(--fs-h1) * .48);
+  line-height:1.5;
+  font-weight:400;
+  color:var(--ink-soft);
+  letter-spacing:.02em;
+  margin:0 0 clamp(14px,2vw,20px);
+}
+
+/* ---------- 04 次标题 ---------- */
+.deck{
+  font-size:var(--fs-lead);
+  line-height:1.8;
+  color:var(--ink-mute);
+  margin-bottom:clamp(18px,2.6vw,26px);
+  text-wrap:pretty;
+}
+
+/* ---------- 05 参数统计 ---------- */
+.meta{
+  display:flex; flex-wrap:wrap; align-items:center;
+  gap:6px 10px;
+  font-size:var(--fs-meta);
+  color:var(--ink-faint);
+  letter-spacing:.05em;
+  margin-bottom:clamp(24px,3.4vw,34px);
+}
+.meta .dot{ width:3px; height:3px; border-radius:50%; background:currentColor; opacity:.55; }
+.meta b{ font-weight:500; color:var(--ink-mute); }
+
+/* ---------- 06 主图 + 主图描述 ---------- */
+.hero{ margin:0 0 clamp(26px,3.6vw,38px); }
+.hero-art{
+  border-radius:14px;
+  overflow:hidden;
+  background:
+    radial-gradient(120% 90% at 18% 8%, var(--hero-1) 0%, var(--hero-2) 46%, var(--hero-3) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--ink-rgb), .06),
+    0 1px 2px rgba(var(--ink-rgb), .04);
+}
+.hero-art svg{ display:block; width:100%; height:auto; }
+.hero figcaption{
+  margin-top:11px;
+  font-size:var(--fs-meta);
+  color:var(--ink-faint);
+  letter-spacing:.04em;
+  line-height:1.62;
+}
+.hero figcaption .fig-mark{
+  font-family:var(--font-mono);
+  color:var(--olive);
+  letter-spacing:.16em;
+  margin-right:7px;
+}
+.hero figcaption .fig-en{ color:var(--ink-mute); }
+/* 图注的中文：附属信息，不给独立箭头，由顶栏「中译」总开关统管 */
+.hero figcaption .fig-cn{
+  display:block;
+  margin-top:2px;
+  color:var(--ink-faint);
+}
+
+/* ---------- 07 贴士（标注提示条，呼应参考页「已为你标注…」） ---------- */
+.marked{
+  display:flex; align-items:center; gap:9px;
+  padding:11px 0 12px;
+  margin-bottom:clamp(26px,3.4vw,36px);
+  border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+  font-size:var(--fs-meta);
+  letter-spacing:.05em;
+  color:var(--ink-mute);
+  flex-wrap:wrap;
+}
+.marked .ring{
+  width:14px; height:14px; border-radius:50%;
+  border:1px solid rgba(var(--olive-rgb), .5);
+  display:grid; place-items:center; flex:none;
+}
+.marked .ring::after{
+  content:""; width:5px; height:5px; border-radius:50%;
+  background:var(--olive);
+}
+.marked b{ color:var(--olive-deep); font-weight:600; }
+
+/* ============ 正文区（08 引言 → 09 正文） ============ */
+/* .body 本身不加样式：它只是语义包裹层，也是脚本统计字数、做中英对照的入口 */
+
+/* ---------- 08 引言（开篇导语：英文主句 + 中文小字） ---------- */
+.lede{
+  font-family:var(--font-serif);
+  color:var(--ink-soft);
+  font-size:calc(var(--fs-body) * 1.04);
+  line-height:var(--lh-en);
+  margin-bottom:.7em;
+  text-wrap:pretty;
+}
+.lede-cn{
+  color:var(--ink-gloss);
+  font-size:var(--fs-zh);
+  line-height:1.8;
+  margin-bottom:clamp(30px,4.4vw,44px);
+  text-wrap:pretty;
+}
+/* 导语中文一旦被折进 .fold，段落自身的下边距会被 overflow 裁掉，
+   所以把这段间距挪到外层容器上：收起/展开时下面的小节都不会跳动 */
+.fold .lede-cn{ margin-bottom:0; }
+.fold-lede{ margin-bottom:clamp(30px,4.4vw,44px); }
+/* 导语开关：贴在英文段落下面，与节内开关同款。
+   左侧缩进补到和译文竖线一致，收起/展开时按钮不会左右跳。
+   选择器带上 .tr-btn，避免被后面定义的 .tr-btn 内边距覆盖 */
+.tr-btn.lede-btn{
+  margin:-.1em 0 .55em;
+  padding:7px 4px 7px calc(clamp(12px,1.8vw,16px) + 2px);   /* +2px 补上竖线本身的宽度 */
+}
+
+/* ---------- 09 正文 · 小节（.sec：水印编号 + 英中标题 + 英文正文 + 中译折叠） ---------- */
+.sec{
+  margin:0;
+  position:relative;
+  /* 上内边距既做呼吸，也保证序号数字不会探出小节顶边被裁 */
+  padding-top:clamp(34px,4vw,40px);
+}
+/* 顶部细分割线：每节都有（包括紧跟导语的第 01 节）。
+   不依赖"前一个兄弟是什么"，避免导语或引言插在中间时漏掉某几节。 */
+.sec::before{
+  content:"";
+  position:absolute; top:0; left:0;
+  width:100%; height:1px;
+  background:linear-gradient(90deg, var(--line) 0%, var(--line) 45%, rgba(var(--line-rgb), 0) 100%);
+}
+/* 与上文的大间距：第 01 节紧跟导语，靠导语自己的下边距，不再额外加。
+   .pull + .sec 也要算上——引用卡插在小节之间时，后面的小节同样要拉开。 */
+.sec + .sec,
+.pull + .sec{
+  margin-top:var(--rhythm);
+}
+
+/* 小节标题：序号退出文档流，做成一枚浅色数字垫在标题左前方，
+   这样 h2 的左边缘与正文完全对齐（原来是 flex 占位，标题被顶右了） */
+.sec-head{
+  position:relative;
+  margin-bottom:clamp(13px,1.8vw,18px);
+}
+.sec-num{
+  position:absolute;
+  left:-.05em; top:-.61em;
+  font-family:var(--font-serif);
+  font-size:calc(var(--fs-h2) * 2.4);
+  /* 行高不能小于 1：字号 48px 配 line-height:.9 时字形会溢出并被裁掉顶部。
+     用 1.3 留出余量，Windows 落到 Georgia 也不会削顶。 */
+  line-height:1.3;
+  font-weight:700;
+  letter-spacing:-.02em;
+  color:rgba(var(--rust-rgb), .14);
+  pointer-events:none;
+  -webkit-user-select:none;
+  user-select:none;
+  z-index:0;
+}
+.sec-head > div{ position:relative; z-index:1; }
+.sec-head h2{
+  font-family:var(--font-serif);
+  font-size:var(--fs-h2);
+  line-height:1.34;
+  font-weight:600;   /* 同 h1：新衬线的 700 过重，降一档 */
+  margin:0;
+  letter-spacing:-.004em;
+  text-wrap:pretty;
+}
+.sec-cn{
+  /* 默认不显示：这个副题属于"本节的中文"，跟中译一起由箭头控制 */
+  display:none;
+  font-family:var(--font-sans);
+  font-size:calc(var(--fs-meta) * 1.02);
+  letter-spacing:.06em;
+  color:var(--ink-faint);
+  margin-top:5px;
+  line-height:1.5;
+}
+.sec.open .sec-cn{ display:block; }
+
+/* 中文对照层：字号降一级、颜色后退 */
+.zh{
+  color:var(--ink-gloss);
+  font-size:var(--fs-zh);
+  line-height:var(--lh-zh);
+  letter-spacing:.012em;
+  text-wrap:pretty;
+}
+.zh + .zh{ margin-top:.66em; }
+
+/* 重点标注：绿色虚线（呼应参考页的词汇下划线） */
+.k{
+  font-style:normal;
+  text-decoration-line:underline;
+  text-decoration-style:dotted;
+  text-decoration-thickness:1px;
+  text-decoration-color:rgba(var(--olive-rgb), .48);
+  text-underline-offset:2px;
+  text-decoration-skip-ink:auto;
+}
+strong{
+  font-weight:600;
+  color:var(--ink-strong);
+  box-shadow:inset 0 -.42em 0 rgba(var(--rust-rgb), .13);
+}
+
+/* ---------- 中英对照荧光笔 ----------
+   .seg  = 一个中英对齐的意群；[data-k] = 术语级锚点；
+   [data-w] = 词/短语级锚点（由 align.js 的 ALIGN 词表在加载时自动生成）
+   选中一侧后，脚本给另一侧同名节点加 .hl。
+   三级底色在 tokens.color.css 里：--hl-sentence / --hl-term / --hl-word。 */
+.seg, [data-k], [data-w]{
+  transition:background-color .16s ease;
+  border-radius:2px;
+}
+.hl{
+  background-color:var(--hl-sentence);
+  box-decoration-break:clone;
+  -webkit-box-decoration-break:clone;
+}
+/* 术语高亮稍深一点，和整句高亮区分开 */
+[data-k].hl{ background-color:var(--hl-term); }
+/* 词级命中：范围最小，再实一点，一眼就能在长句里找到 */
+[data-w].hl{ background-color:var(--hl-word); }
+
+/* 英文正文（主阅读层） */
+.en p{
+  font-family:var(--font-serif);
+  font-size:var(--fs-body);
+  line-height:var(--lh-en);
+  color:var(--ink);
+  letter-spacing:0;
+  text-wrap:pretty;
+}
+.en p + p{ margin-top:.72em; }
+
+/* 中文对照块（参考层）：左细线 + 小字。
+   收起时左细线隐去（保留宽度，展开时不发生横向跳动） */
+.tr{
+  margin-top:clamp(13px,1.8vw,17px);
+  padding-left:clamp(12px,1.8vw,16px);
+  border-left:2px solid transparent;
+  transition:border-color .3s ease;
+}
+.sec.open .tr{ border-left-color:var(--line); }
+/* 「中译」标签：展开时会被 fold.js 换成开关按钮，样式见下面的 .tr-btn */
+.tag{
+  display:inline-flex; align-items:center; gap:7px;
+  font-family:var(--font-mono);
+  font-size:var(--fs-micro);
+  letter-spacing:.2em;
+  color:var(--ink-faint);
+  margin-bottom:5px;
+}
+.tag::after{
+  content:""; width:15px; height:1px;
+  background:currentColor; opacity:.55;
+}
+
+/* ---------- 中译折叠 ----------
+   默认收起，主文章区只读英文；每节的「中译」就是展开开关。
+   高度用 grid 0fr→1fr 做动画，不用写死 max-height，内容多长都适用。 */
+.fold{
+  display:grid;
+  grid-template-rows:0fr;
+  transition:grid-template-rows .3s cubic-bezier(.4,.02,.2,1);
+}
+.fold > .fold-in{
+  overflow:hidden;
+  min-height:0;
+}
+.fold.open,
+.sec.open .fold{ grid-template-rows:1fr; }
+
+/* 展开开关本身：等宽小字 + 一个会翻转的小箭头 */
+.tr-btn{
+  display:inline-flex; align-items:center; gap:7px;
+  margin:0 0 2px;
+  padding:7px 4px 7px 0;          /* 加大点按面积，视觉上仍然很轻 */
+  font-family:var(--font-mono);
+  font-size:var(--fs-btn);
+  letter-spacing:.18em;
+  line-height:1;
+  color:var(--ink-faint);
+  background:none;
+  border:0;
+  cursor:pointer;
+  -webkit-appearance:none;
+  appearance:none;
+  transition:color .18s ease;
+}
+.tr-btn:hover{ color:var(--olive-deep); }
+.tr-btn:focus-visible{
+  outline:1px solid rgba(var(--olive-rgb), .55);
+  outline-offset:2px;
+  border-radius:3px;
+}
+.chev{
+  width:6px; height:6px; flex:none;
+  margin-top:-2px;
+  border-right:1.3px solid currentColor;
+  border-bottom:1.3px solid currentColor;
+  transform:rotate(45deg);           /* 收起：朝下 */
+  transition:transform .24s ease;
+}
+/* 展开：朝上。用 aria-expanded 而不是 .open，导语的开关不在 .sec 里也能翻转 */
+.sec.open .chev,
+.tr-btn[aria-expanded="true"] .chev{ transform:rotate(-135deg); }
+
+/* 导语的中译：自己带开关，展开后补一条竖线，跟各节译文保持同一种"这是译文"的标记 */
+.fold-lede .fold-in{
+  border-left:2px solid transparent;
+  padding-left:clamp(12px,1.8vw,16px);
+  transition:border-color .3s ease;
+}
+.fold-lede.open .fold-in{ border-left-color:var(--line); }
+
+/* （「显示全部中译」的按钮样式已随按钮一起搬到顶栏，见 topbar.css 的 .tb-switch） */
+
+/* ---------- 09 正文 · 引用卡（.pull，穿插在小节之间） ----------
+   一整段引文的独立成块：米色渐变底 + 一枚放大的开引号 + 出处。
+   放在两个小节之间，用来把前文那句关键定义单独拎出来"停一下"。
+   出处的中文（.pull-cn）是附属信息，由顶栏总开关统管，无独立箭头。 */
+.pull{
+  margin:clamp(38px,5vw,54px) 0;
+  padding:clamp(26px,3.6vw,34px) clamp(20px,3vw,28px) clamp(22px,3vw,28px);
+  background:linear-gradient(180deg, rgba(var(--paper-deep-rgb), .92), rgba(var(--paper-deep-rgb), .5));
+  border-radius:12px;
+  text-align:center;
+}
+/* 开引号：单独一行，靠负的行高把它压进正文上沿 */
+.pull::before{
+  content:"“";
+  display:block;
+  font-family:var(--font-serif);
+  font-size:38px;
+  line-height:.62;
+  height:.5em;
+  color:rgba(var(--olive-rgb), .45);
+  margin-bottom:10px;
+}
+.pull blockquote{
+  margin:0;
+  font-family:var(--font-serif);
+  font-size:calc(var(--fs-body) * 1.04);
+  line-height:1.85;
+  color:var(--ink-soft);
+  text-wrap:balance;
+}
+.pull figcaption{
+  margin-top:12px;
+  font-size:var(--fs-meta);
+  letter-spacing:.08em;
+  color:var(--ink-faint);
+}
+.pull-cn{
+  display:block;
+  margin-top:6px;
+  font-family:var(--font-sans);
+  font-size:.94em;
+  color:var(--ink-faint);
+  letter-spacing:.04em;
+}
+
+/* ============ 文末区（10 END → 13 底栏） ============ */
+
+/* ---------- 10 END（正文结束标记） ---------- */
+.end-mark{
+  display:flex; align-items:center; gap:12px;
+  margin:clamp(44px,6vw,62px) 0 clamp(36px,5vw,52px);
+  color:var(--ink-faint);
+  font-size:var(--fs-meta);
+  letter-spacing:.28em;
+}
+.end-mark::before,
+.end-mark::after{
+  content:""; height:1px; flex:1;
+  background:var(--line);
+}
+
+/* ---------- 11 术语区 ---------- */
+.box-title{
+  display:flex; align-items:baseline; gap:10px;
+  font-family:var(--font-serif);
+  font-size:calc(var(--fs-body) * .95);
+  font-weight:700;
+  letter-spacing:.06em;
+  margin-bottom:16px;
+}
+.box-title small{
+  font-family:var(--font-mono);
+  font-size:var(--fs-micro);
+  letter-spacing:.18em;
+  color:var(--ink-faint);
+  font-weight:400;
+}
+
+.glossary{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:0;
+  border-top:1px solid var(--line);
+}
+.glossary div{
+  padding:13px 0;
+  border-bottom:1px solid var(--line);
+  display:grid;
+  grid-template-columns:1fr;
+  gap:2px;
+}
+.glossary dt{
+  font-weight:600;
+  font-size:calc(var(--fs-body) * .84);
+  color:var(--ink);
+  letter-spacing:.03em;
+}
+.glossary dd{
+  margin:0;
+  font-size:calc(var(--fs-body) * .78);
+  line-height:1.72;
+  color:var(--ink-mute);
+}
+/* 术语表的中文词条：术语表本身就双语并列，不参与中译折叠 */
+.dt-cn{
+  display:block;
+  font-weight:400;
+  font-size:.86em;
+  color:var(--ink-faint);
+  letter-spacing:.04em;
+  margin-top:1px;
+}
+
+/* ---------- 12 下篇预告 ----------
+   这一块可以整块是一个 <a>（多章的时候，读者要能直接点到下一章）。
+   写成 a.next 而不是给 div 里塞链接：整块可点，命中面积大，键盘也只需要一次 Tab。 */
+.next{
+  display:block;
+  margin-top:clamp(34px,4.4vw,46px);
+  padding:clamp(20px,2.8vw,26px);
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:rgba(var(--white-rgb), .42);
+}
+a.next{
+  position:relative;
+  color:inherit;
+  text-decoration:none;
+  transition:border-color .18s ease, background-color .18s ease;
+}
+a.next:hover{ border-color:rgba(var(--rust-rgb), .42); background:rgba(var(--white-rgb), .72); }
+a.next:focus-visible{ outline:1.5px solid rgba(var(--rust-rgb), .5); outline-offset:2px; }
+/* 整块可点的时候，给右上一个"往那边去"的暗示，免得读者以为只是块引言 */
+a.next::after{
+  content:"→";
+  position:absolute;
+  top:clamp(14px,2.2vw,18px);
+  right:clamp(16px,2.4vw,20px);
+  font-family:var(--font-mono);
+  font-size:var(--fs-micro);
+  color:var(--rust);
+  opacity:.55;
+}
+a.next:hover::after{ opacity:1; }
+.next .lab{
+  font-family:var(--font-mono);
+  font-size:var(--fs-micro);
+  letter-spacing:.22em;
+  color:var(--rust);
+  display:block;
+  margin-bottom:8px;
+}
+.next p{
+  font-family:var(--font-serif);
+  font-size:calc(var(--fs-body) * .93);
+  line-height:1.75;
+  color:var(--ink-soft);
+}
+.next-cn{
+  margin-top:.5em;
+  font-family:var(--font-sans);
+  font-size:var(--fs-zh);
+  line-height:1.78;
+  color:var(--ink-gloss);
+}
+
+/* ---------- 13 底栏（刊名 / 期号，无交互） ---------- */
+.colophon{
+  margin-top:clamp(40px,5.4vw,60px);
+  padding-top:18px;
+  border-top:1px solid var(--line);
+  display:flex; flex-wrap:wrap; gap:6px 14px;
+  justify-content:space-between;
+  font-size:var(--fs-meta);
+  letter-spacing:.06em;
+  color:var(--ink-faint);
+  line-height:1.7;
+}
+.colophon b{ font-weight:500; color:var(--ink-mute); letter-spacing:.12em; }

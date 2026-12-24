@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<meta name="theme-color" content="#FBF8F1" />
+<title>Bilingual Reader · 双语阅读好帮手</title>
+<style>
+  :root{
+    --cream:#FBF8F1;
+    --cream-deep:#F3EDDE;
+    --green-050:#F2F7EC;
+    --green-100:#E7F0DB;
+    --green-200:#D9E7C7;
+    --green-300:#BFD3A6;
+    --green-deep:#3F5A38;
+    --green-ink:#2C3A28;
+    --ink:#2B3229;
+    --muted:#6B7466;
+    --rust:#B06A44;
+    --line:rgba(63,90,56,.16);
+    --line-soft:rgba(63,90,56,.09);
+
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC","Noto Serif SC",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+
+    --pad:clamp(20px,4.5vw,56px);
+    --radius:18px;
+  }
+
+  *{box-sizing:border-box;}
+
+  html{
+    background:var(--cream);
+    scroll-behavior:smooth;
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto;}
+  }
+
+  body{
+    margin:0;
+    background:var(--cream);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:16px;
+    line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+
+  a{color:var(--green-deep);}
+
+  .wrap{
+    max-width:1040px;
+    margin:0 auto;
+    padding:0 var(--pad);
+  }
+
+  /* ---------- 顶部 ---------- */
+  .hero{
+    position:relative;
+    padding:clamp(52px,8vw,92px) 0 clamp(28px,4vw,40px);
+    overflow:hidden;
+  }
+
+  /* 背景里一枚很淡的双钻轮廓，呼应示例文章 */
+  .hero-deco{
+    position:absolute;
+    right:-9%;
+    top:10px;
+    width:min(580px,72vw);
+    height:auto;
+    pointer-events:none;
+    opacity:.6;
+  }
+
+  .kicker{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-family:var(--mono);
+    font-size:11.5px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--green-deep);
+    opacity:.82;
+  }
+  .kicker::before{
+    content:"";
+    width:20px;
+    height:1px;
+    background:var(--rust);
+    opacity:.6;
+  }
+
+  h1{
+    margin:.5em 0 0;
+    font-family:var(--serif);
+    font-weight:700;
+    font-size:clamp(40px,7.2vw,78px);
+    line-height:1.02;
+    letter-spacing:-.015em;
+    color:var(--green-ink);
+  }
+
+  .tagline{
+    margin:.45em 0 0;
+    font-family:var(--serif);
+    font-size:clamp(17px,2.4vw,23px);
+    line-height:1.55;
+    color:var(--muted);
+    max-width:30em;
+  }
+
+  .chips{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin:26px 0 0;
+    padding:0;
+    list-style:none;
+  }
+  .chips li{
+    font-size:12.5px;
+    letter-spacing:.03em;
+    padding:6px 13px;
+    border-radius:999px;
+    background:var(--green-100);
+    border:1px solid var(--line-soft);
+    color:var(--green-deep);
+    white-space:nowrap;
+  }
+
+  /* ---------- 大截图 ---------- */
+  .shot{
+    margin:clamp(26px,4vw,38px) 0 0;
+  }
+  .shot-frame{
+    display:block;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    overflow:hidden;
+    box-shadow:
+      0 1px 0 rgba(63,90,56,.06),
+      0 22px 50px -30px rgba(63,90,56,.34);
+    transition:transform .4s cubic-bezier(.22,.6,.36,1), box-shadow .4s;
+  }
+  .shot-frame:hover{
+    transform:translateY(-3px);
+    box-shadow:
+      0 1px 0 rgba(63,90,56,.06),
+      0 30px 62px -32px rgba(63,90,56,.4);
+  }
+  .shot-frame img{display:block;width:100%;height:auto;}
+  .shot figcaption{
+    margin-top:11px;
+    font-size:12.5px;
+    line-height:1.6;
+    color:var(--muted);
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px 12px;
+    align-items:center;
+  }
+  .shot .tag{
+    font-family:var(--mono);
+    font-size:10.5px;
+    letter-spacing:.1em;
+    padding:3px 8px;
+    border-radius:6px;
+    background:var(--green-100);
+    color:var(--green-deep);
+  }
+
+  /* ---------- 通用区块 ---------- */
+  section.block{
+    padding:clamp(40px,6.5vw,68px) 0;
+    border-top:1px solid var(--line-soft);
+  }
+  .block:first-of-type{border-top:0;}
+
+  .block-head{
+    display:flex;
+    align-items:baseline;
+    gap:14px;
+    margin-bottom:clamp(18px,2.6vw,28px);
+  }
+  .block-num{
+    font-family:var(--mono);
+    font-size:11.5px;
+    letter-spacing:.12em;
+    color:var(--rust);
+    opacity:.8;
+  }
+  .block-head h2{
+    margin:0;
+    font-family:var(--serif);
+    font-size:clamp(21px,2.8vw,28px);
+    font-weight:700;
+    letter-spacing:-.01em;
+    color:var(--green-ink);
+  }
+  .block-note{
+    margin:0 0 0 auto;
+    font-size:12.5px;
+    color:var(--muted);
+    white-space:nowrap;
+  }
+
+  /* ---------- 九宫格 ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:12px;
+  }
+  .card{
+    position:relative;
+    padding:20px 18px 22px;
+    border-radius:14px;
+    background:var(--green-050);
+    border:1px solid var(--line-soft);
+    transition:background .25s, border-color .25s, transform .3s cubic-bezier(.22,.6,.36,1);
+  }
+  .card:hover{
+    background:var(--green-100);
+    border-color:var(--line);
+    transform:translateY(-2px);
+  }
+  .card .i{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:.08em;
+    color:var(--rust);
+    opacity:.85;
+  }
+  .card h3{
+    margin:9px 0 6px;
+    font-family:var(--serif);
+    font-size:17px;
+    line-height:1.35;
+    font-weight:700;
+    color:var(--green-ink);
+  }
+  .card p{
+    margin:0;
+    font-size:13px;
+    line-height:1.75;
+    color:var(--muted);
+  }
+
+  /* ---------- 两张细节图 ---------- */
+  .duo{
+    display:grid;
+    grid-template-columns:1.5fr .75fr;
+    gap:16px;
+    align-items:start;
+  }
+  .duo figure{margin:0;}
+  .duo figure img{
+    display:block;
+    width:100%;
+    height:auto;
+    border-radius:14px;
+    border:1px solid var(--line);
+    background:#fff;
+    box-shadow:0 16px 38px -26px rgba(63,90,56,.3);
+  }
+  .duo figcaption{
+    margin-top:10px;
+    font-size:12.5px;
+    color:var(--muted);
+    line-height:1.6;
+  }
+  .duo figcaption b{
+    color:var(--green-deep);
+    font-weight:600;
+  }
+
+  /* ---------- 三步 ---------- */
+  .steps{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:14px;
+    counter-reset:step;
+    margin:0;
+    padding:0;
+    list-style:none;
+  }
+  .steps li{
+    position:relative;
+    padding:22px 20px 20px;
+    border-radius:14px;
+    background:#fff;
+    border:1px solid var(--line-soft);
+  }
+  .steps li::before{
+    counter-increment:step;
+    content:"0" counter(step);
+    display:block;
+    font-family:var(--mono);
+    font-size:11.5px;
+    letter-spacing:.12em;
+    color:var(--rust);
+    opacity:.85;
+  }
+  .steps h3{
+    margin:8px 0 5px;
+    font-family:var(--serif);
+    font-size:17px;
+    font-weight:700;
+    color:var(--green-ink);
+  }
+  .steps p{
+    margin:0;
+    font-size:13px;
+    line-height:1.7;
+    color:var(--muted);
+  }
+  .steps code{
+    font-family:var(--mono);
+    font-size:12px;
+    background:var(--cream-deep);
+    padding:1px 5px;
+    border-radius:5px;
+    color:var(--green-deep);
+  }
+
+  /* ---------- 结构 ---------- */
+  .tree{
+    margin:0;
+    padding:20px 22px;
+    border-radius:14px;
+    background:var(--green-050);
+    border:1px solid var(--line-soft);
+    font-family:var(--mono);
+    font-size:12.5px;
+    line-height:1.9;
+    color:var(--green-ink);
+    white-space:pre;
+    overflow-x:auto;
+  }
+  .tree .c{color:var(--muted);}
+  .tree .hl{color:var(--rust);}
+
+  .cta-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-top:22px;
+  }
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    gap:9px;
+    padding:11px 20px;
+    border-radius:999px;
+    font-size:13.5px;
+    letter-spacing:.01em;
+    text-decoration:none;
+    border:1px solid transparent;
+    transition:background .2s, border-color .2s, transform .2s;
+  }
+  .btn-primary{
+    background:var(--green-deep);
+    color:#F6F9F0;
+  }
+  .btn-primary:hover{background:#33492D;}
+  .btn-ghost{
+    background:transparent;
+    border-color:var(--line);
+    color:var(--green-deep);
+  }
+  .btn-ghost:hover{background:var(--green-100);}
+  .btn .arw{font-family:var(--mono);font-size:12px;opacity:.75;}
+
+  /* ---------- 页脚 ---------- */
+  footer{
+    padding:clamp(34px,5vw,54px) 0 clamp(40px,6vw,64px);
+    border-top:1px solid var(--line-soft);
+    font-size:12.5px;
+    color:var(--muted);
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px 20px;
+    justify-content:space-between;
+  }
+  footer .fnote{
+    font-family:var(--serif);
+    font-size:14px;
+    color:var(--green-deep);
+  }
+
+  /* ---------- 断点 ---------- */
+  @media (max-width:860px){
+    .grid{grid-template-columns:repeat(2,1fr);}
+    .duo{grid-template-columns:1fr;}
+    .duo figure.mobile{max-width:330px;}
+    .steps{grid-template-columns:1fr;}
+    .block-head{flex-wrap:wrap;}
+    .block-note{margin-left:0;white-space:normal;}
+  }
+  @media (max-width:520px){
+    .grid{grid-template-columns:1fr;}
+    .hero-deco{opacity:.35;right:-30%;}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- ---------- 顶部 ---------- -->
+  <header class="hero">
+    <svg class="hero-deco" viewBox="0 0 600 300" aria-hidden="true">
+      <path d="M40 150 L170 60 L300 150 L170 240 Z" fill="none" stroke="#9FB88A" stroke-width="1.4" opacity=".8"/>
+      <path d="M300 150 L430 60 L560 150 L430 240 Z" fill="none" stroke="#9FB88A" stroke-width="1.4" opacity=".8"/>
+      <line x1="0" y1="150" x2="600" y2="150" stroke="#C6D8B4" stroke-width="1" opacity=".7"/>
+    </svg>
+
+    <div class="kicker">Skill · 双语阅读</div>
+
+    <h1>Bilingual<br />Reader</h1>
+
+    <p class="tagline">仅需一份纯文档，就能长成一个三端适配、双击即读的阅读小应用。</p>
+
+    <ul class="chips">
+      <li>本地运行 · 断网可读</li>
+      <li>9 项阅读功能</li>
+      <li>360 – 1920px 自适应</li>
+      <li>txt / pdf / word / md</li>
+    </ul>
+
+    <!-- ---------- 主截图 ---------- -->
+    <figure class="shot">
+      <a class="shot-frame" href="demo/shot-head.jpg" target="_blank" rel="noopener" aria-label="查看大图">
+        <img src="demo/shot-head.jpg" width="1200" height="583"
+             alt="示例页面《双钻模型》的顶部：文章分类、中英标题、导语、参数统计，以及一张自动生成的 SVG 封面图" />
+      </a>
+      <figcaption>
+        <span class="tag">示例 · 双钻模型</span>
+        标题、导语、参数与封面全部由文章内容自动生成；点击查看大图。
+      </figcaption>
+    </figure>
+  </header>
+
+  <!-- ---------- 九项功能 ---------- -->
+  <section class="block">
+    <div class="block-head">
+      <span class="block-num">01</span>
+      <h2>九项功能</h2>
+      <p class="block-note">每一项都长在页面上，不需要另装工具</p>
+    </div>
+
+    <div class="grid">
+      <article class="card">
+        <span class="i">01</span>
+        <h3>本地运行</h3>
+        <p>样式、脚本、字体全打包在一个文件夹里，双击 HTML 就能读，断网照读。</p>
+      </article>
+      <article class="card">
+        <span class="i">02</span>
+        <h3>自动分段布局</h3>
+        <p>按原文自己的标题与段落群切节，左侧标出段落序号，不按段数平摊。</p>
+      </article>
+      <article class="card">
+        <span class="i">03</span>
+        <h3>自动生成封面</h3>
+        <p>按文章内容画一张 SVG 主图并配中英图注；没有合适的图也会用通用骨架补上。</p>
+      </article>
+      <article class="card">
+        <span class="i">04</span>
+        <h3>关键词归纳</h3>
+        <p>抽出关键术语，在正文里以淡色标出，文末统一给出「术语 · 中文名 · 一句解释」。</p>
+      </article>
+      <article class="card">
+        <span class="i">05</span>
+        <h3>翻译开关</h3>
+        <p>译文默认折叠，每节一个「中译」按钮；顶栏总开关一下放下全篇译文。</p>
+      </article>
+      <article class="card">
+        <span class="i">06</span>
+        <h3>书签</h3>
+        <p>记的是「哪一段」不是「第几屏」；展开译文、拉宽窗口后回来，还是同一句话。</p>
+      </article>
+      <article class="card">
+        <span class="i">07</span>
+        <h3>笔记</h3>
+        <p>加粗、下划线、划掉、荧光笔四种可叠在一段字上；划完重点还能钉一句话在下面。</p>
+      </article>
+      <article class="card">
+        <span class="i">08</span>
+        <h3>划词同步</h3>
+        <p>选中一个词、一个短语或一个分句，对面同一处就亮起；收着的中译会自动放下。</p>
+      </article>
+      <article class="card">
+        <span class="i">09</span>
+        <h3>护眼配色</h3>
+        <p>米白纸面、低饱和的锈红与橄榄绿，衬线正文行距放宽，适合长时间阅读。</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ---------- 细节演示 ---------- -->
+  <section class="block">
+    <div class="block-head">
+      <span class="block-num">02</span>
+      <h2>长什么样</h2>
+      <p class="block-note">同一篇《双钻模型》</p>
+    </div>
+
+    <div class="duo">
+      <figure>
+        <a href="demo/shot-select.jpg" target="_blank" rel="noopener">
+          <img src="demo/shot-select.jpg" width="1200" height="600"
+               alt="选中英文里的一个词，中译自动放下，对应的中文短语同时亮起" />
+        </a>
+        <figcaption><b>划词联动</b>　选中英文里的一个词，中译自动放下，对应中文同时亮起；浮条可以加粗、划线、划重点、写笔记。</figcaption>
+      </figure>
+
+      <figure class="mobile">
+        <a href="demo/shot-mobile.jpg" target="_blank" rel="noopener">
+          <img src="demo/shot-mobile.jpg" width="600" height="908"
+               alt="390px 宽的手机端同一篇文章：标题、导语、参数与封面完整显示，没有横向滚动" />
+        </a>
+        <figcaption><b>三端适配</b>　手机（390px）与桌面用同一份文件，不横向滚动。</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ---------- 怎么用 ---------- -->
+  <section class="block">
+    <div class="block-head">
+      <span class="block-num">03</span>
+      <h2>怎么用</h2>
+      <p class="block-note">三步，一分钟</p>
+    </div>
+
+    <ol class="steps">
+      <li>
+        <h3>放进去</h3>
+        <p>把文档丢进 <code>text/</code>，支持 txt、pdf、word、md。不必整理格式，原文什么样就什么样。</p>
+      </li>
+      <li>
+        <h3>说一声</h3>
+        <p>让 Agent 运行这个 skill。它会读全文、切节、配封面、抽术语、写词级对照表。</p>
+      </li>
+      <li>
+        <h3>双击打开</h3>
+        <p>成品在 <code>article/</code>。整个文件夹就是成品，拷走、发出去、丢进任何静态托管都能用。</p>
+      </li>
+    </ol>
+
+    <div class="cta-row">
+      <a class="btn btn-primary" href="article/article.html" target="_blank" rel="noopener">
+        打开示例页面 <span class="arw">→</span>
+      </a>
+      <a class="btn btn-ghost" href="README.md">看说明文档 <span class="arw">→</span></a>
+      <a class="btn btn-ghost" href="SKILL.md">看 Skill 指令 <span class="arw">→</span></a>
+    </div>
+  </section>
+
+  <!-- ---------- 生成什么 ---------- -->
+  <section class="block">
+    <div class="block-head">
+      <span class="block-num">04</span>
+      <h2>生成什么</h2>
+      <p class="block-note">一个自包含的静态站点</p>
+    </div>
+
+<pre class="tree">Skill_Bilingual_Reader/
+├── <span class="hl">intro.html</span>              <span class="c">← 你正在看的这页</span>
+├── README.md               <span class="c">给人看的说明</span>
+├── SKILL.md                <span class="c">给 Agent 的指令</span>
+├── text/                   <span class="c">← 文档放这里</span>
+│   └── 双钻设计模型.txt
+├── article/                <span class="c">← 生成结果</span>
+│   ├── <span class="hl">article.html</span>        <span class="c">← 双击即读</span>
+│   ├── css/bilingual_reading/
+│   ├── js/bilingual_reading/
+│   ├── assets/icons/
+│   └── fonts/              <span class="c">内嵌字体子集</span>
+├── assets/                 <span class="c">模板与可复用静态资源</span>
+├── tools/                  <span class="c">校验与实测脚本</span>
+└── demo/                   <span class="c">本页用的三张截图</span></pre>
+  </section>
+
+  <footer>
+    <span class="fnote">读原文这件事，难的从来不是外语，是那些让人半途放下的摩擦。</span>
+    <span>Bilingual Reader · 设计前沿知识导读</span>
+  </footer>
+
+</div>
+
+</body>
+</html>

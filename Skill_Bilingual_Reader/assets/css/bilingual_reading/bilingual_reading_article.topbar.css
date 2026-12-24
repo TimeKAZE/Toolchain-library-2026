@@ -1,0 +1,172 @@
+/* ============================================================
+   中英导读_文章 / bilingual_reading_article
+   topbar · 01 顶栏（阅读进度线 + 浮动顶栏）
+   ------------------------------------------------------------
+   两件东西合在这个文件里，因为它们的动效是绑死的一对：
+   .progress 是顶上那条 2px 的进度线，.topbar 是滑出滑入的浮层。
+   顶栏展开时进度线要跟着滑到顶栏下边缘，否则会断成一截彩线。
+
+   显隐规则由 JS（bilingual_reading_article.motion.js）决定，
+   这里只负责「展开 / 收起」两种状态各自长什么样。
+   右上那三样（中译开关 / 书签 / 回到顶部）也在这里：按钮本身只有
+   「空 / 亮」两种状态，什么时候亮由 JS 说了算。
+   ============================================================ */
+
+/* ============ 01 顶栏 · 阅读进度线（唯一的滚动反馈） ============ */
+.progress{
+  position:fixed; top:0; left:0;
+  height:2px; width:100%;
+  transform:scaleX(0);
+  transform-origin:0 50%;
+  background:linear-gradient(90deg,var(--olive),var(--rust));
+  z-index:60;
+  will-change:transform;
+  /* 只过渡位置，不过渡 transform —— 进度是每帧直接写的，加了过渡会滞后 */
+  transition:top .42s cubic-bezier(.32,.72,.28,1);
+}
+/* 顶栏展开时，进度线跟着滑到顶栏下边缘：读作"顶栏的进度"，
+   而不是在顶栏顶上断掉的一截彩线。两者同速同缓动，像粘在一起。 */
+.progress.tb-low{ top:calc(var(--tb-h) + env(safe-area-inset-top,0px)); }
+
+/* ============ 01 顶栏 · 浮层本体 ============
+   浮在页面上方的浮层，不占文档流：正文从它下面滚过去，所以滚动时
+   只动 transform，不 reflow、不影响进度条和锚点位置。
+   显隐规则见 motion.js 的 tbTick()：回看时滑出，往下看时收起，停住不动。 */
+.topbar{
+  position:fixed; top:0; left:0; right:0;
+  z-index:40;                        /* 低于进度条 60：那条 2px 线永远在最上面 */
+  box-sizing:border-box;
+  height:calc(var(--tb-h) + env(safe-area-inset-top,0px));
+  /* 左右留白与 .page 用同一套算法，顶栏内容与正文左右缘精确对齐；
+     背景仍然铺满整幅，只有内容内缩，宽屏下才不会跟正文脱节 */
+  padding:
+    env(safe-area-inset-top,0px)
+    calc(max(0px, (100% - var(--measure)) / 2) + var(--gutter))
+    0;
+  display:flex; align-items:center;
+  background:var(--tb-surface);
+  -webkit-backdrop-filter:blur(14px) saturate(1.35);
+  backdrop-filter:blur(14px) saturate(1.35);
+  border-bottom:1px solid transparent;
+  transform:translateY(-100%);
+  visibility:hidden;                 /* 收起后彻底移出 Tab 焦点和无障碍树 */
+  transition:
+    transform .42s cubic-bezier(.32,.72,.28,1),
+    border-color .3s ease,
+    box-shadow .3s ease,
+    visibility 0s linear .42s;       /* 等滑出动画走完再隐藏 */
+  will-change:transform;
+}
+.topbar.show{
+  transform:translateY(0);
+  visibility:visible;
+  transition:
+    transform .42s cubic-bezier(.32,.72,.28,1),
+    border-color .3s ease,
+    box-shadow .3s ease,
+    visibility 0s linear 0s;
+}
+/* 离开页顶之后补一条细分割线和极淡的投影，顶栏与正文才分得开 */
+.topbar.solid{
+  border-bottom-color:var(--line);
+  box-shadow:var(--tb-shadow);
+}
+
+/* 栏内不放任何文字标识：刊名、小点、期号都去掉了，只留右侧的操作。
+   左边彻底空着，正文从这里干净地滚过去。 */
+.tb-actions{
+  margin-left:auto;
+  display:flex; align-items:center; gap:4px;
+}
+
+/* ---------- 「中译」总开关：一枚文字标签 + 一个胶囊拨钮 ---------- */
+.tb-switch{
+  display:inline-flex; align-items:center; gap:7px;
+  height:32px; padding:0 8px 0 6px; margin:0 2px 0 0;
+  background:none; border:0; border-radius:8px;
+  color:var(--ink-mute);
+  cursor:pointer;
+  -webkit-appearance:none; appearance:none;
+  transition:background-color .18s ease, color .18s ease;
+}
+.tb-switch:hover{ background:rgba(var(--ink-rgb), .055); color:var(--ink); }
+.tb-switch:active{ background:rgba(var(--ink-rgb), .09); }
+.tb-switch:focus-visible{ outline:1.5px solid rgba(var(--olive-rgb), .6); outline-offset:1px; }
+.tb-switch-lab{
+  font-family:var(--font-sans);
+  font-size:var(--fs-ui); letter-spacing:.08em; line-height:1;
+  white-space:nowrap;
+  -webkit-user-select:none; user-select:none;
+}
+/* 拨钮轨道 + 滑块：28×16 的胶囊，滑块 12px，跨越 12px */
+.tb-switch-track{
+  position:relative; flex:none;
+  width:28px; height:16px; border-radius:20px;
+  background:rgba(var(--ink-rgb), .15);
+  box-shadow:inset 0 0 0 1px rgba(var(--ink-rgb), .045);
+  transition:background-color .22s ease;
+}
+.tb-switch-track i{
+  position:absolute; top:2px; left:2px;
+  width:12px; height:12px; border-radius:50%;
+  background:var(--white);
+  box-shadow:0 1px 2px rgba(var(--ink-rgb), .2);
+  transition:transform .22s cubic-bezier(.32,.72,.28,1);
+}
+/* 打开：整枚开关转成橄榄绿，滑块右移到位 */
+.tb-switch.on{ color:var(--olive-deep); }
+.tb-switch.on .tb-switch-track{ background:var(--olive); }
+.tb-switch.on .tb-switch-track i{ transform:translateX(12px); }
+
+/* ---------- 图标按钮（回到顶部） ---------- */
+.tb-btn{
+  width:32px; height:32px;
+  display:inline-flex; align-items:center; justify-content:center;
+  padding:0; margin:0;
+  background:none; border:0; border-radius:8px;
+  color:var(--rust);                 /* 图标取原来那颗小点的锈色 */
+  cursor:pointer;
+  -webkit-appearance:none; appearance:none;
+  transition:background-color .18s ease, color .18s ease;
+}
+.tb-btn:hover{ background:rgba(var(--rust-rgb), .09); color:var(--rust-deep); }
+.tb-btn:active{ background:rgba(var(--rust-rgb), .16); }
+.tb-btn:focus-visible{ outline:1.5px solid rgba(var(--rust-rgb), .5); outline-offset:1px; }
+/* 图标来自 assets/icons/ic_to_top.svg：路径、描边粗细 2、圆头都照原样，
+   只把 stroke 改成 currentColor，颜色统一由 .tb-btn 的 color 决定 */
+.tb-btn svg{ width:18px; height:18px; display:block; }
+
+/* ---------- 书签（回到顶部左边那枚） ----------
+   两种状态：
+     没记过 ——「空槽」，颜色比回到顶部弱一档（--ink-faint），不抢注意力；
+     记过了 —— 图标转锈色，并且把那块"纸面"填上一层极淡的锈色（.bm-face），
+               按钮本身也垫一层淡底。三个信号叠起来，18px 上也一眼分得清。
+   只比颜色不够：锈色和灰色在同一个小图标上差别太细，屏幕上常常看不出来。
+
+   这枚按钮身兼三职（记 / 回 / 撤），长按还要改记：手指按下去不能顺带把文字选上、
+   也不能弹出系统菜单，否则 0.6 秒的计时还没到就被系统抢走了。
+   touch-action:manipulation 顺手去掉双击缩放那 300ms，连点两下才跟手。 */
+.tb-btn#tbbm{
+  color:var(--ink-faint);
+  -webkit-user-select:none; user-select:none;
+  -webkit-touch-callout:none;
+  touch-action:manipulation;
+}
+.tb-btn#tbbm:hover{ background:rgba(var(--ink-rgb), .07); color:var(--ink-soft); }
+.tb-btn#tbbm:active{ background:rgba(var(--ink-rgb), .11); }
+.tb-btn#tbbm:focus-visible{ outline:1.5px solid rgba(var(--olive-rgb), .6); outline-offset:1px; }
+.tb-btn#tbbm .bm-face{ fill:transparent; transition:fill .18s ease; }
+
+.tb-btn#tbbm.bm{ color:var(--rust-deep); background:rgba(var(--rust-rgb), .10); }
+.tb-btn#tbbm.bm:hover{ background:rgba(var(--rust-rgb), .17); color:var(--rust-deep); }
+.tb-btn#tbbm.bm:active{ background:rgba(var(--rust-rgb), .24); }
+.tb-btn#tbbm.bm .bm-face{ fill:rgba(var(--rust-rgb), .17); }
+
+/* 记上 / 改记时轻轻跳一下：这一下不只是装饰——长按改记的时候，
+   位置没变、颜色也没变，没有这口气用户会怀疑"到底记上了没"。 */
+@keyframes tb-bm-pop{
+  0%{ transform:scale(1); }
+  38%{ transform:scale(1.16); }
+  100%{ transform:scale(1); }
+}
+.tb-btn#tbbm.pop svg{ animation:tb-bm-pop .42s cubic-bezier(.32,.72,.28,1); }

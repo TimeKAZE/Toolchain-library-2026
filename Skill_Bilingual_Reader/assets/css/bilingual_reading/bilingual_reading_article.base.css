@@ -1,0 +1,64 @@
+/* ============================================================
+   中英导读_文章 / bilingual_reading_article
+   base · 重置 + 页面骨架
+   ------------------------------------------------------------
+   只管三件事：浏览器默认样式的归零、纸张底与墨色的落地、
+   正文栏这一根柱子的宽度与首屏留白。
+   组件（顶栏 / 正文 / 文末）一个都不在这里定义。
+   ============================================================ */
+
+/* ============ 00 基础 · 重置 ============ */
+*,*::before,*::after{ box-sizing:border-box; }
+
+html{
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+  scroll-behavior:smooth;
+  /* 以后加目录锚点跳转时，目标标题不会被浮动顶栏压住 */
+  scroll-padding-top:calc(var(--tb-h) + 10px);
+  background:var(--paper);
+}
+
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--font-sans);
+  font-size:var(--fs-body);
+  line-height:var(--lh-body);
+  letter-spacing:.012em;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  overflow-x:hidden;
+}
+
+p{ margin:0; }
+
+::selection{ background:var(--sel-bg); }
+
+/* 纸感颗粒：一层几乎看不见的噪点，压在所有内容之上（z-index 9，
+   低于顶栏 40 和进度条 60，不会糊住操作区）。
+   用 data: URI 内联，不额外请求图片，断网也在。 */
+body::after{
+  content:"";
+  position:fixed; inset:0;
+  pointer-events:none;
+  z-index:9;
+  opacity:.055;
+  mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ============ 00 基础 · 页面骨架（正文栏宽度 + 首屏给顶栏让位） ============ */
+.page{
+  width:100%;
+  max-width:var(--measure);
+  margin:0 auto;
+  padding:
+    /* 首屏要给浮动的顶栏让出位置，否则刊头会被压住；
+       滚动之后正文照常从顶栏下面穿过。
+       取 max()：既保证大屏上的呼吸感，又保证顶栏再高也压不到刊头 */
+    calc(env(safe-area-inset-top,0px) + max(clamp(34px,5vw,72px), calc(var(--tb-h) + 14px)))
+    var(--gutter)
+    calc(env(safe-area-inset-bottom,0px) + clamp(56px,8vw,96px));
+}

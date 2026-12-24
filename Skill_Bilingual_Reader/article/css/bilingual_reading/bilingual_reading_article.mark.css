@@ -1,0 +1,568 @@
+/* ============================================================
+   中英导读_文章 / bilingual_reading_article
+   mark · 文本标记 + 记笔记（独立组件 · 14）　v1.23
+   ------------------------------------------------------------
+   选中一段文字 → 选区下方浮起一条黑色圆角工具条，两枚白色图标：
+
+     ▸ 文本操作   展开后是「加粗 / 划线 / 划掉」三项基础格式
+     ▸ 划重点     用浅绿荧光笔把选中的字涂上（再点一次取消）
+                  整段划过重点后，它下面再挂一枚「记笔记」图钉
+
+   和「中英对照荧光笔」（align.js）是两套互不干涉的东西：
+     · 对照高亮 = 黄（--hl-*），引擎按选区自动打，落在「另一侧」；
+     · 文本标记 = 绿 / 粗 / 线（--mk-*），人手动点，落在「选中的这一侧」。
+   两者类名不同（.hl / .mk），同一条文字上可以同时存在，谁也不覆盖谁。
+
+   组件结构（DOM 全部由 mark.js 生成，HTML 里不用写任何东西）：
+     .mk-bar                        fixed 外壳，只管"出现在哪"
+       ├ .mk-bar-in                 只管"长什么样 / 怎么浮起来"
+       │   ├ .mk-btn[data-mk-act=edit]      文本操作（开合格式面板）
+       │   └ .mk-btn[data-mk-act=hl]        划重点
+       ├ .mk-ops > .mk-ops-in        二级：b 加粗 / u 划线 / s 划掉   宽 106
+       └ .mk-notes > .mk-notes-in    二级：note 记笔记（图钉）        宽 42
+     .mk-note-ed                    笔记编辑器（白卡 + 取消 / 确定）
+     .mk-note-card                  笔记卡（只读，浮在整块重点下方）
+   后两者挂在 body 上，不进 .mk-bar（条子 user-select:none，编辑器要能打字）。
+
+   标记本身：<span class="mk" data-mk="b|u|s|hl">，一个只包住一个文本节点；
+   划重点的壳还带 data-mk-gid，同一次划的算一组，笔记记在组上。
+
+   笔记卡有两种状态，由 mark.js 的 fitCard() 挂类：
+     .multi  多行：竖排，图标退到底部那条固定高的白底工具条，
+             卡片限高、文字在里面滚（右侧自绘 6px 滚动条）
+     .tall   横排但正好挤成两行：图标贴最后一行（而不是停在两行中间）
+
+   全文件七个段落（按出现顺序）：
+     外壳 .mk-bar → 本体 .mk-bar-in → 二级浮框 .mk-ops / .mk-notes
+     → 记笔记 .mk-note-ed / .mk-note-card → 标记本体 .mk[...]
+     → 三端断点 → 减少动效 / 打印
+
+   本文件是自给自足的：颜色全部取自 tokens.color.css（11 个 --mk-* +
+   7 个 --ink-* / --font-sans），一个色值字面量都没有；断点也写在这里、
+   不塞进 responsive.css——换页面时把 mark.css + mark.js 一起拷走就能用，
+   不必再回头改断点表。要复用的正是这一点（清单见 mark.js 文件末尾）。
+   ============================================================ */
+
+/* ============ 14 文本标记 · 外壳：出现在哪 ============
+   定位分两层，各管一件事：
+     .mk-bar    用 left/top 决定位置（JS 写 --mk-x / --mk-y）
+     .mk-bar-in 用 transform 做浮起动画
+   两件事写在同一层会打架：动画一改 transform，位置就跟着抖。 */
+.mk-bar{
+  position:fixed;
+  z-index:65;                 /* 高过顶栏 40 与进度线 60，浮在纸张颗粒层 9 之上 */
+  left:var(--mk-x, -9999px);
+  top:var(--mk-y, -9999px);
+  transform:translateX(-50%); /* 水平居中：JS 只给"中心点"，宽度变了也不用重算 */
+  visibility:hidden;          /* 收起后彻底退出命中测试与无障碍树 */
+  /* 等淡出动画走完再隐藏，否则会"啪"地消失 */
+  transition:visibility 0s linear .2s;
+  -webkit-user-select:none;
+  user-select:none;
+}
+.mk-bar.on{
+  visibility:visible;
+  transition:visibility 0s linear 0s;
+}
+
+/* ============ 14 文本标记 · 本体 ============
+   一枚黑胶囊。图标 18px，与顶栏那颗回顶按钮同尺寸。
+   四周 padding 一律 6，靠它把条子撑起来——不写死 height：
+   写死高度就得靠 flex 垂直居中，上下留白是"算出来的"，
+   改图标尺寸时会跟着飘；写成 padding 才是真的四边一样宽。 */
+.mk-bar-in{
+  display:flex; align-items:center;
+  padding:6px;
+  border-radius:11px;
+  background:var(--mk-bar-bg);
+  box-shadow:var(--mk-bar-lift);
+  color:var(--mk-bar-fg);
+  /* 浮起：从下方 7px 处带一点点放大升上来，比纯淡入更有"托起来"的感觉 */
+  opacity:0;
+  transform:translateY(7px) scale(.97);
+  transition:
+    opacity .16s ease,
+    transform .26s cubic-bezier(.32,.72,.28,1);
+  -webkit-tap-highlight-color:transparent;
+}
+.mk-bar.on .mk-bar-in{
+  opacity:1;
+  transform:none;
+}
+
+/* ---------- 条上的按钮 ---------- */
+.mk-btn{
+  width:30px; height:30px; flex:none;
+  display:inline-flex; align-items:center; justify-content:center;
+  padding:0; margin:0;
+  background:none;
+  border:0;
+  border-radius:8px;
+  color:var(--mk-bar-fg);
+  cursor:pointer;
+  -webkit-appearance:none;
+  appearance:none;
+  transition:background-color .16s ease, color .16s ease, transform .12s ease;
+}
+/* 按钮之间一律隔 2px。
+   这里刻意不用 flex 的 gap —— gap 会给"宽度为 0 的展开区"也算一格，
+   收起时右边凭空多出 2px，看着就是左右不齐、右侧窄了。
+   用相邻兄弟选择器给间距，宽度为 0 的元素自然就不占位。 */
+.mk-btn + .mk-btn{ margin-left:2px; }
+/* 图标来自 assets/icons/：路径、粗细 2、圆头都照原样，
+   只把 stroke 换成 currentColor，颜色统一由 .mk-btn 的 color 决定 */
+.mk-btn svg{ width:18px; height:18px; display:block; }
+
+.mk-btn:hover{ background:var(--mk-bar-hover); }
+.mk-btn:active{ background:var(--mk-bar-press); transform:scale(.94); }
+.mk-btn:focus-visible{
+  outline:1.5px solid var(--mk-hl);
+  outline-offset:-2px;
+}
+
+/* 「文本操作」展开中：整格压暗一档，表示这一组正摊开着。
+   注意别给图标加旋转 —— 那枚图标是"四角取景框 + 一个 A"，转 90° 会把人看愣。 */
+.mk-btn[data-mk-act="edit"][aria-expanded="true"]{
+  background:var(--mk-bar-press);
+}
+
+/* 「划重点」已经生效：图标所在的格换成浅绿，隔着条子也看得出这段已经涂过了。
+   绿底上仍然用白图标：黑图标压在暗绿上太闷。 */
+.mk-btn[data-mk-act="hl"].on{
+  background:var(--mk-hl-deep);
+}
+
+/* 加粗 / 划线 / 划掉已经生效：直接反白，是"按下去"最直白的表达 */
+.mk-btn.on[data-mk-act="b"],
+.mk-btn.on[data-mk-act="u"],
+.mk-btn.on[data-mk-act="s"]{
+  background:var(--mk-bar-fg);
+  color:var(--mk-bar-bg);
+}
+
+/* ============ 14 文本标记 · 二级浮框（两枚） ============
+   一级（这条黑胶囊）只放「文本操作」「划重点」两颗，宽度恒定。
+   二级不在右边横向长，而是**在下面弹出第二枚黑胶囊**：
+
+     .mk-ops     挂在「文本操作」正下方：加粗 / 划线 / 划掉，宽 106
+     .mk-notes   挂在「划重点」正下方：记笔记（一枚图钉），宽 42
+
+   为什么改成竖着叠：横着长有物理上限。选中的字贴着屏幕右边时，
+   一级条子本身已经贴着视口边，再往右长只能被夹住，最后几颗按钮就露不全
+   ——这正是"靠右边缘时展开不出来"的原因。竖着叠没有这个问题：
+   二级怎么夹都放得下；以后加操作也只是往这一行里加，一级永远不变宽。
+
+   两枚二级**对齐各自所属的那颗按钮**，不是对齐整条条子的中心：
+   一眼看得出是谁弹出来的，两枚同时有可能出现时也不会叠在一起。
+   偏移量 --sub-x 由 JS 算（对齐按钮 + 贴边回夹），写在胶囊自己身上。
+
+   定位：绝对定位挂在 .mk-bar 上（它本身就是 position:fixed），
+   所以不会把一级撑宽，也不会被一级的宽度动画牵连。 */
+.mk-ops,
+.mk-notes{
+  position:absolute;
+  left:50%;
+  top:100%;
+  margin-top:7px;
+  transform:translate(calc(-50% + var(--sub-x, 0px)), -6px) scale(.96);
+  transform-origin:top center;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;          /* 收着的时候不能挡住底下的字 */
+  transition:
+    opacity .16s ease,
+    transform .24s cubic-bezier(.32,.72,.28,1),
+    visibility 0s linear .2s;
+}
+/* 格式面板由「文本操作」开合；笔记胶囊跟着"这段字有没有划满重点"走。
+   两枚同一时刻只摊开一枚（.expanded 优先），否则会在条子下面撞成一团。 */
+.mk-bar.expanded .mk-ops,
+.mk-bar.note-on .mk-notes{
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+  transform:translate(calc(-50% + var(--sub-x, 0px)), 0) scale(1);
+  transition:
+    opacity .16s ease,
+    transform .24s cubic-bezier(.32,.72,.28,1),
+    visibility 0s linear 0s;
+}
+
+/* 条子下面放不下（或一级本来就已经翻到选区上方）时，二级翻到条子上面去。
+   回夹偏移照样生效，只是方向的符号不同。 */
+.mk-bar.ops-up .mk-ops,
+.mk-bar.ops-up .mk-notes{
+  top:auto;
+  bottom:100%;
+  margin-top:0;
+  margin-bottom:7px;
+  transform-origin:bottom center;
+  transform:translate(calc(-50% + var(--sub-x, 0px)), 6px) scale(.96);
+}
+.mk-bar.ops-up.expanded .mk-ops,
+.mk-bar.ops-up.note-on .mk-notes{
+  transform:translate(calc(-50% + var(--sub-x, 0px)), 0) scale(1);
+}
+
+/* 二级自己的那一枚胶囊：和一级同一套底色、同样的 6px 四边留白 */
+.mk-ops-in,
+.mk-notes-in{
+  display:flex; align-items:center;
+  padding:6px;
+  border-radius:11px;
+  background:var(--mk-bar-bg);
+  box-shadow:var(--mk-bar-lift);
+  color:var(--mk-bar-fg);
+}
+
+/* 图钉已经记过笔记：和「划重点」同样用浅绿点一下，
+   隔着条子也看得出"这段字上是有话的"。 */
+.mk-btn[data-mk-act="note"].on{
+  background:var(--mk-hl-deep);
+}
+
+/* ============ 14 文本标记 · 记笔记 ============
+   两只浮层都挂在 body 上，不进 .mk-bar：
+     · 条子带 user-select:none，编辑器要能打字、能选字，得另起一层；
+     · 编辑器比条子宽得多，塞进去会把"一级永远 74 宽"这条规矩作废。
+
+   .mk-note-ed    编辑器：一张白卡 + 底部「取消」「确定」
+   .mk-note-card  笔记卡：只读，贴在点中的那个词下面
+
+   底色用纯白（--mk-note-bg），比纸再白一档——它是浮在纸**之上**的另一张纸。
+   投影比工具条软：条子是一块实体，卡片只是一张纸。 */
+.mk-note-ed,
+.mk-note-card{
+  position:fixed;
+  z-index:66;                       /* 比工具条 65 再高一层：卡片可以压在条子上 */
+  left:var(--mk-x, -9999px);
+  top:var(--mk-y, -9999px);
+  transform:translateX(-50%) translateY(6px) scale(.98);
+  opacity:0;
+  visibility:hidden;
+  transform-origin:top center;
+  transition:
+    opacity .16s ease,
+    transform .2s cubic-bezier(.32,.72,.28,1),
+    visibility 0s linear .2s;
+}
+.mk-note-ed.on,
+.mk-note-card.on{
+  opacity:1;
+  visibility:visible;
+  transform:translateX(-50%);
+  transition:
+    opacity .16s ease,
+    transform .2s cubic-bezier(.32,.72,.28,1),
+    visibility 0s linear 0s;
+}
+/* 要长在上面（贴在词的上方 / 编辑器在胶囊上方）：从底边往上长，
+   不然动画方向是反的，看着像"从下面被吸上去" */
+.mk-note-ed.near-up,
+.mk-note-card.near-up{
+  transform:translateX(-50%) translateY(-6px) scale(.98);
+  transform-origin:bottom center;
+}
+.mk-note-ed.near-up.on,
+.mk-note-card.near-up.on{
+  transform:translateX(-50%);
+}
+
+.mk-note-ed{
+  box-sizing:border-box;
+  width:232px;                      /* 只够写一两句：再宽手机上就开始顶边 */
+  /* 两侧各留 20：这是"最少"的余量，窄到极限时宽度自己让，
+     不会一边贴死屏幕（mark.js 的 placeAt 也按同一个数回夹） */
+  max-width:calc(100vw - 40px);
+  padding:10px 11px 9px;
+  border:1px solid var(--mk-note-line);
+  border-radius:11px;
+  background:var(--mk-note-bg);
+  box-shadow:var(--mk-note-lift);
+}
+
+/* 输入区：字体就是正文那套小米黑体（--font-sans），regular 400。
+   不设边框、不留底色——白卡本身就是输入框的边界，再套一层线会显得局促。 */
+.mk-note-ta{
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  min-height:60px;
+  max-height:168px;
+  overflow-y:auto;                  /* 写长了在里面滚，别把「取消/确定」顶出卡外 */
+  padding:0; margin:0;
+  border:0;
+  outline:none;
+  resize:none;
+  background:transparent;
+  color:var(--ink);
+  font:400 13.5px/1.72 var(--font-sans);
+  -webkit-user-select:text;
+  user-select:text;
+  -webkit-appearance:none;
+  appearance:none;
+}
+.mk-note-ta::placeholder{ color:var(--ink-faint); }
+
+/* 两颗按钮靠右下角，8px 间距：
+   「取消」线性（只有一圈细边），「确定」实心（工具条同一个黑）——
+   一张卡上只有一个"重"的东西，眼睛才知道该往哪按。 */
+.mk-note-acts{
+  display:flex;
+  justify-content:flex-end;
+  gap:8px;
+  margin-top:9px;
+}
+.mk-note-btn{
+  height:28px;
+  padding:0 14px;
+  border:0;
+  border-radius:7px;
+  background:none;
+  font:400 12.5px/1 var(--font-sans);
+  cursor:pointer;
+  -webkit-appearance:none;
+  appearance:none;
+  transition:
+    background-color .15s ease,
+    border-color .15s ease,
+    color .15s ease,
+    transform .12s ease;
+}
+.mk-note-btn.ghost{
+  border:1px solid var(--mk-note-line);
+  background:transparent;
+  color:var(--ink-soft);
+}
+.mk-note-btn.ghost:hover{ border-color:var(--ink-faint); color:var(--ink); }
+.mk-note-btn.ghost:active{ background:rgba(var(--ink-rgb), .05); transform:scale(.97); }
+
+.mk-note-btn.solid{
+  background:var(--mk-bar-bg);
+  color:var(--mk-bar-fg);
+}
+.mk-note-btn.solid:hover{ background:var(--ink-strong); }
+.mk-note-btn.solid:active{ transform:scale(.97); }
+
+.mk-note-btn:focus-visible{
+  outline:1.5px solid var(--mk-hl-deep);
+  outline-offset:1px;
+}
+
+/* 笔记卡：读的时候也能选字复制，所以 user-select 单独放行。
+   min-width 是给"只写了两个字"的短笔记留的：没有它，卡片会缩成一根
+   细条，字挤在绿边旁边，看着像故障。
+
+   两种摆法，由 JS 量完行数挂一个 .multi（量法见 mark.js 的 fitCard）：
+     · 单行 → 一行 flex，文字与两个图标**一起在卡里竖向居中**；
+     · 多行 → 改成竖排，图标退到底部那条固定高的白底工具条上，
+              文字在它上面滚（卡有 max-height，超了出滚动条）。
+   为什么不用一颗子弹管到底（原来 align-items:flex-end 那套）：多行时
+   图标贴的是"最后一行"的右下角，笔记一长，图标就被推到卡片底部很远，
+   看着像卡片自己裂成了两半；固定成一条工具条之后，位置是稳定的。 */
+.mk-note-card{
+  box-sizing:border-box;
+  display:flex;
+  align-items:center;                /* 单行：字和图标一条线，竖向居中 */
+  justify-content:center;            /* 横向也居中：短笔记别在中间空一大块 */
+  gap:6px;
+  /* 宽度必须显式给 max-content：这张卡是 fixed + left/--mk-x 摆位的，
+     width:auto 时浏览器算的是"视口宽 − left"，卡片越靠右就越窄——
+     320 窄屏上 left 一偏右，字就被挤成一根高柱（自己卡自己）。
+     max-content 先按文字本来的长度定，再用 max-width 封顶。 */
+  width:max-content;
+  min-width:172px;
+  max-width:286px;
+  padding:10px 9px 9px 13px;
+  border:1px solid var(--mk-note-line);
+  border-left:3px solid var(--mk-note-edge); /* 一道浅绿：认得出是哪条重点的笔记 */
+  border-radius:10px;
+  background:var(--mk-note-bg);
+  box-shadow:var(--mk-note-lift);
+  color:var(--ink-soft);
+  font:400 13.5px/1.72 var(--font-sans);
+  -webkit-user-select:text;
+  user-select:text;
+}
+.mk-note-txt{
+  /* 单行时**不许撑**（0 1 auto）：一撑就把空余宽度全吃掉，
+     卡片就变成"字贴左、图标贴右、中间一大块空"，justify-content 也失效了。
+     文字长了照样会缩（shrink 1 + min-width:0），缩到换行，不会溢出。 */
+  flex:0 1 auto;
+  min-width:0;
+  white-space:pre-wrap;
+  word-break:break-word;
+}
+
+/* 横排但文字不止一行（刚好挤成两行那种）：图标跟着最后一行走，
+   别停在两行正中间。一行时保持居中，由上面的 align-items:center 管。 */
+.mk-note-card.tall{ align-items:flex-end; }
+
+/* ---- 多行：图标退到底部当一条固定高的白底工具条，文字在它上面滚 ----
+   卡片高度有上限（min(46vh, 280px)），文字超了就自己滚。
+   工具条通到卡片左右边（所以卡片的左右 padding 交给子元素各自出），
+   这样它读起来是一条"页脚"，而不是又一张浮在卡里的小卡。 */
+.mk-note-card.multi{
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-start;      /* 竖排时不居中：文字区自己撑满，工具条压在底 */
+  gap:0;
+  padding:9px 0 0;
+  max-height:min(46vh, 280px);
+  overflow:hidden;                 /* 工具条通到卡边时，圆角处不能漏白 */
+}
+.mk-note-card.multi .mk-note-txt{
+  flex:1 1 auto;                   /* 竖排时反过来：文字区要把剩下的高度全占住 */
+  min-height:0;                    /* 缺这一句 flex 子项不肯缩，滚动条永远出不来 */
+  overflow-y:auto;
+  overscroll-behavior:contain;     /* 滚到底别把正文一起带走 */
+  padding:0 9px 6px 13px;
+}
+.mk-note-card.multi .mk-note-tools{
+  flex:none;
+  height:32px;                     /* 固定高：图标永远落在这一条上 */
+  margin-top:6px;
+  padding:0 9px 0 13px;
+  justify-content:flex-end;
+  border-top:1px solid var(--mk-note-line);
+  background:var(--mk-note-bg);
+  border-radius:0 0 9px 9px;
+}
+
+/* 滚动条得看得见：macOS 的浮层滚动条不动就不显形，这里自己画一条窄的。
+   颜色仍走规范里的灰（--ink-rgb 的透明变体），不引入新色值。 */
+.mk-note-txt,
+.mk-note-ta{
+  scrollbar-width:thin;                                  /* Firefox */
+  scrollbar-color:rgba(var(--ink-rgb), .26) rgba(var(--ink-rgb), .05);
+}
+.mk-note-txt::-webkit-scrollbar,
+.mk-note-ta::-webkit-scrollbar{ width:6px; height:6px; }
+.mk-note-txt::-webkit-scrollbar-track,
+.mk-note-ta::-webkit-scrollbar-track{
+  background:rgba(var(--ink-rgb), .05);
+  border-radius:3px;
+}
+.mk-note-txt::-webkit-scrollbar-thumb,
+.mk-note-ta::-webkit-scrollbar-thumb{
+  background:rgba(var(--ink-rgb), .26);
+  border-radius:3px;
+}
+.mk-note-txt::-webkit-scrollbar-thumb:hover,
+.mk-note-ta::-webkit-scrollbar-thumb:hover{
+  background:rgba(var(--ink-rgb), .4);
+}
+
+/* 两个工具图标：一律用规范里的灰（--ink-faint），悬停才深一档。
+   不给它们上颜色——这是张安静的纸，工具不该比笔记本身抢眼。 */
+.mk-note-tools{
+  flex:none;
+  display:flex;
+  align-items:center;
+  gap:2px;
+  -webkit-user-select:none;
+  user-select:none;
+}
+.mk-note-ico{
+  width:24px; height:24px; padding:0; margin:0;
+  display:inline-flex; align-items:center; justify-content:center;
+  border:0;
+  border-radius:6px;
+  background:none;
+  color:var(--ink-faint);
+  cursor:pointer;
+  -webkit-appearance:none;
+  appearance:none;
+  transition:background-color .15s ease, color .15s ease, transform .12s ease;
+}
+.mk-note-ico svg{ width:15px; height:15px; display:block; }
+.mk-note-ico:hover{ color:var(--ink-mute); background:rgba(var(--ink-rgb), .05); }
+.mk-note-ico:active{ transform:scale(.92); }
+.mk-note-ico:focus-visible{
+  outline:1.5px solid var(--mk-hl-deep);
+  outline-offset:1px;
+}
+
+/* ============ 14 文本标记 · 标记本体 ============
+   只作用在文字上，不改字号行高，所以加标记不会让正文重排。
+   一个 .mk 只包一个文本节点（见 mark.js 的 wrap），
+   取消时按节点摘壳，不会误伤旁边已经标好的同级文字。 */
+.mk[data-mk="b"]{
+  font-weight:600;            /* Noto Serif SC 只内嵌了 400，汉字会走合成加粗 */
+}
+.mk[data-mk="u"]{
+  text-decoration-line:underline;
+  text-decoration-thickness:1px;
+  text-underline-offset:2.5px;
+  text-decoration-color:currentColor;
+  text-decoration-skip-ink:auto;
+}
+.mk[data-mk="s"]{
+  text-decoration-line:line-through;
+  text-decoration-thickness:1px;
+  text-decoration-color:currentColor;
+}
+.mk[data-mk="hl"]{
+  background-color:var(--mk-hl);
+  border-radius:2px;
+  box-decoration-break:clone;
+  -webkit-box-decoration-break:clone;
+  transition:background-color .18s ease;
+}
+/* 三种文字标记叠在同一条文字上时（比如先加粗再划掉），
+   两条线不会挤在一起：划掉压在上面，划线的位置往下让一点 */
+.mk[data-mk="s"] .mk[data-mk="u"]{ text-underline-offset:1px; }
+
+/* ============ 三端断点 ============
+   只调点按面积，不动结构。手机上手指出没，30px 的格子不够按。
+   padding 始终是四边一个值——变大只是换了个数，不会出现左右不齐。 */
+@media (max-width:767px){
+  .mk-bar-in{ padding:6px; border-radius:10px; }
+  .mk-ops-in,
+  .mk-notes-in{ padding:6px; border-radius:10px; }
+  .mk-btn{ width:36px; height:36px; }
+  .mk-btn svg{ width:19px; height:19px; }
+  /* 卡片跟着屏幕收窄，但最多 232 / 286——手机上正文才 90vw 宽，
+     卡片比正文还宽就会顶到边上，看着像弹窗 */
+  /* 两侧各留 20 起步（-40）：手写笔记的卡和输入框都不许贴边 */
+  .mk-note-ed{ width:min(232px, calc(100vw - 40px)); }
+  .mk-note-card{ max-width:min(286px, calc(100vw - 40px)); }
+  /* 手指写字，按钮得高一点 */
+  .mk-note-btn{ height:32px; padding:0 16px; font-size:13px; }
+  .mk-note-ta{ font-size:14px; }
+  /* 同样，卡上的小图标也要够按 */
+  .mk-note-ico{ width:28px; height:28px; }
+  .mk-note-ico svg{ width:16px; height:16px; }
+  /* 图标长到 28 之后，32 高的工具条只剩 2px 余量，手机上把它抬到 36 */
+  .mk-note-card.multi .mk-note-tools{ height:36px; }
+  /* 手机上下空间紧，卡片最高只占四成屏幕高，剩下的留给正文 */
+  .mk-note-card.multi{ max-height:min(40vh, 300px); }
+}
+/* 极小屏：再收一档，免得工具条比正文栏还宽 */
+@media (max-width:359px){
+  .mk-bar-in{ padding:5px; }
+  .mk-ops-in,
+  .mk-notes-in{ padding:5px; }
+  .mk-btn{ width:33px; height:33px; }
+  /* 320 这类屏上给足书写宽度，但仍然两侧各留 20，不贴边 */
+  .mk-note-ed{ width:min(300px, calc(100vw - 40px)); }
+  .mk-note-btn{ padding:0 14px; }
+  /* 320 这类屏上，卡片的 min-width 要跟着放低，否则会硬撑出横向滚动 */
+  .mk-note-card{ min-width:0; max-width:calc(100vw - 40px); }
+}
+
+/* ============ 减少动效 / 打印 ============
+   系统开了「减少动态效果」就直接出现，不做浮起；
+   纸上不要这条操作条、也不要笔记浮层——但标记本身要留下，那才是标出来的东西。 */
+@media (prefers-reduced-motion:reduce){
+  .mk-bar-in{ transition:none; transform:none; }
+  .mk-ops,
+  .mk-notes{ transition:none; }
+  .mk-note-ed,
+  .mk-note-card{ transition:none; transform:translateX(-50%); }
+}
+@media print{
+  .mk-bar,
+  .mk-note-ed,
+  .mk-note-card{ display:none !important; }
+}

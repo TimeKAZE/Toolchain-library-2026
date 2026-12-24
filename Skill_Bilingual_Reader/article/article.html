@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#FBF8F1" />
+<!-- 结构契约：5 节、术语表 8 条（probe 用它断言没有误删） -->
+<meta name="bra-contract" content="5,8" />
+<title>The Double Diamond · 双钻模型 · 设计思维工具 01</title>
+
+<!-- ============================================================
+     样式层 · 加载顺序不能调换
+     ============================================================ -->
+<link rel="stylesheet" href="css/bilingual_reading/bilingual_reading_article.tokens.color.css" />
+<link rel="stylesheet" href="css/bilingual_reading/bilingual_reading_article.tokens.type.css" />
+<link rel="stylesheet" href="css/bilingual_reading/bilingual_reading_article.tokens.layout.css" />
+<link rel="stylesheet" href="css/bilingual_reading/bilingual_reading_article.fonts.css" />
+<link rel="stylesheet" href="css/bilingual_reading/bilingual_reading_article.base.css" />
+<link rel="stylesheet" href="css/bilingual_reading/bilingual_reading_article.topbar.css" />
+<link rel="stylesheet" href="css/bilingual_reading/bilingual_reading_article.article.css" />
+<link rel="stylesheet" href="css/bilingual_reading/bilingual_reading_article.mark.css?v=123" />
+<link rel="stylesheet" href="css/bilingual_reading/bilingual_reading_article.responsive.css" />
+</head>
+<body>
+
+<!--
+  双钻模型 · The Double Diamond
+  ─────────────────────────────────────────────────────────
+  ▍来源
+  知识内容/设计思维工具/双钻设计模型.txt
+  英文原文，4 段，约 415 词。源文件本身没有中译。
+
+  ▍三处必须交代
+  ① 中译为本页补译。全文中文均为本次翻译，供对照参考，不改原文措辞；
+     术语按设计行业通用译法（divergent/convergent thinking 取「发散 / 收敛思维」，
+     design brief 取「设计任务书」，solution bias 取「方案先行」）。
+  ② 源文件第 2 段末尾夹着一串从网页复制时带进来的引用标记与 URL
+     （`[Design Cou...](https://www.designcouncil.org.uk/...)`），
+     它插在句号之前、打断了句子，已删除；该段语义未受影响。
+  ③ 原文没有小标题。五个节标题是按段落内部的论证层次提炼的，
+     不是原文原有文字——所以节标题英文写得短，中文副题用名词短语。
+
+  ▍正文分成 5 节，依据是原文自己的段落与层次
+    01 一个模型，成了通用语   ← 第 1 段前半（出处 / 理论 / 影响）
+    02 两件事，两个菱形       ← 第 1 段后半（核心价值 / 四阶段）
+    03 第一个菱形：找对问题   ← 第 2 段（Discover + Define）
+    04 第二个菱形：做对方案   ← 第 3 段（Develop + Deliver + 迭代）
+    05 它为什么还站得住       ← 第 4 段（评价 / 适用边界）
+-->
+
+<div class="progress tb-low" id="progress" role="presentation"></div>
+
+<header class="topbar show" id="topbar">
+  <div class="tb-actions">
+    <button class="tb-switch" id="allzh" type="button" aria-pressed="false"
+            aria-label="显示全部中译" title="显示全部中译">
+      <span class="tb-switch-lab">中译</span>
+      <span class="tb-switch-track" aria-hidden="true"><i></i></span>
+    </button>
+    <button class="tb-btn" id="tbbm" type="button" aria-pressed="false"
+            aria-label="在这里加书签" title="在这里加书签">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path class="bm-face" d="M21.0846 14.6226L14.6315 21.0756C14.2939 21.4136 13.8358 21.6035 13.3581 21.6035C12.8803 21.6035 12.4222 21.4136 12.0845 21.0756L4 13V4H13L21.0846 12.0845C21.7825 12.7866 21.7825 13.9205 21.0846 14.6226Z" stroke-width="2" stroke-linejoin="round" stroke="currentColor"/>
+        <path d="M9.25 10.5C9.94035 10.5 10.5 9.94035 10.5 9.25C10.5 8.55965 9.94035 8 9.25 8C8.55965 8 8 8.55965 8 9.25C8 9.94035 8.55965 10.5 9.25 10.5Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/>
+      </svg>
+    </button>
+    <button class="tb-btn" id="tbtop" type="button" aria-label="回到顶部" title="回到顶部">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M12.0042 7.05078V21.0005" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+        <path d="M6 13L12 7L18 13" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+        <path d="M6 3H18" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<main class="page">
+
+  <header class="art-head">
+
+    <div class="kicker"><i></i><span>Design Method · 设计方法</span></div>
+
+    <h1 lang="en">The Double<br />Diamond</h1>
+
+    <p class="h1-cn">双钻模型</p>
+
+    <p class="deck" lang="en">A classic framework for user-centred design — two diamonds, four phases, and one question that keeps teams honest: are we solving the right problem?</p>
+
+    <div class="meta">
+      <span><b>2026.11.25</b></span>
+      <span class="dot"></span>
+      <span>设计思维工具 · 双钻模型</span>
+      <span class="dot"></span>
+      <span id="wordcount">≈ 0 words</span>
+    </div>
+
+    <!-- ---------- 06 主图：双钻本身 ----------
+         左菱形＝问题空间（Discover 发散 → Define 收敛），
+         右菱形＝解决方案空间（Develop 发散 → Deliver 收敛），
+         两个菱形在「问题定义」处相接，那就是那个收窄的点。 -->
+    <figure class="hero">
+      <div class="hero-art">
+        <svg viewBox="0 0 600 400" role="img"
+             aria-label="Two diamonds joined at a single narrow point: the first opens into divergent research and closes on a defined problem, the second opens again into divergent ideas and closes on a delivered solution">
+          <!-- 背景细网格 -->
+          <g stroke="#23211E" stroke-opacity=".05" stroke-width="1">
+            <line x1="0" y1="100" x2="600" y2="100"/>
+            <line x1="0" y1="200" x2="600" y2="200"/>
+            <line x1="0" y1="300" x2="600" y2="300"/>
+            <line x1="200" y1="0" x2="200" y2="400"/>
+            <line x1="400" y1="0" x2="400" y2="400"/>
+          </g>
+
+          <!-- 两个空间的分界虚线 -->
+          <line x1="280" y1="60" x2="280" y2="296"
+                stroke="#23211E" stroke-opacity=".22" stroke-width="1"
+                stroke-dasharray="2 6"/>
+
+          <!-- 左菱形：问题空间 -->
+          <path d="M60 200 L170 120 L280 200 L170 280 Z"
+                fill="#455571" fill-opacity=".07"
+                stroke="#455571" stroke-opacity=".55" stroke-width="1.2"/>
+          <!-- 右菱形：解决方案空间 -->
+          <path d="M280 200 L390 120 L500 200 L390 280 Z"
+                fill="#7C8F5C" fill-opacity=".08"
+                stroke="#4F5C3B" stroke-opacity=".55" stroke-width="1.2"/>
+
+          <!-- 进程轴 -->
+          <line x1="40" y1="200" x2="520" y2="200"
+                stroke="#23211E" stroke-opacity=".16" stroke-width="1"/>
+          <!-- 两个菱形相接的那一点 -->
+          <circle cx="280" cy="200" r="3.4" fill="#8A4F32" fill-opacity=".85"/>
+
+          <!-- 区域标题 -->
+          <g font-family="ui-monospace, Menlo, monospace" font-size="8.2" letter-spacing="2"
+             fill="#23211E" fill-opacity=".42" text-anchor="middle">
+            <text x="170" y="76">PROBLEM SPACE</text>
+            <text x="390" y="76">SOLUTION SPACE</text>
+          </g>
+
+          <!-- 发散 / 收敛 -->
+          <g font-family="ui-monospace, Menlo, monospace" font-size="7.4" letter-spacing="1.6"
+             text-anchor="middle">
+            <text x="115" y="102" fill="#455571" fill-opacity=".8">DIVERGE</text>
+            <text x="225" y="102" fill="#455571" fill-opacity=".55">CONVERGE</text>
+            <text x="335" y="102" fill="#4F5C3B" fill-opacity=".8">DIVERGE</text>
+            <text x="445" y="102" fill="#4F5C3B" fill-opacity=".55">CONVERGE</text>
+          </g>
+
+          <!-- 四个阶段 -->
+          <g font-family="ui-monospace, Menlo, monospace" font-size="9" letter-spacing="1.2"
+             fill="#23211E" fill-opacity=".7" text-anchor="middle">
+            <text x="115" y="314">DISCOVER</text>
+            <text x="225" y="314">DEFINE</text>
+            <text x="335" y="314">DEVELOP</text>
+            <text x="445" y="314">DELIVER</text>
+          </g>
+          <g font-family="var(--font-sans)" font-size="8.4"
+             fill="#23211E" fill-opacity=".45" text-anchor="middle">
+            <text x="115" y="332">发现</text>
+            <text x="225" y="332">定义</text>
+            <text x="335" y="332">开发</text>
+            <text x="445" y="332">交付</text>
+          </g>
+
+          <!-- 中间那次收窄：整张图的枢纽 -->
+          <text x="280" y="358" text-anchor="middle" font-size="8.6" letter-spacing="1.4"
+                font-family="var(--font-sans)" fill="#8A4F32" fill-opacity=".8">问题定义 · THE BRIEF</text>
+
+          <!-- 角标 -->
+          <g font-family="ui-monospace, Menlo, monospace" fill="#23211E" fill-opacity=".38">
+            <text x="26" y="34" font-size="9" letter-spacing="2.2">FIG. 01</text>
+            <text x="574" y="34" font-size="9" letter-spacing="2.2" text-anchor="end">2026 / 11</text>
+          </g>
+        </svg>
+      </div>
+
+      <figcaption>
+        <span class="fig-mark">FIG.01</span><span class="fig-en">Two diamonds, one joint: the first widens to find the problem and narrows to name it; the second widens again to explore answers and narrows to ship one.</span>
+        <span class="fig-cn">两个菱形在一个点上相接：前一个张开去找问题、收拢把它说出来；后一个再度张开探索答案、收拢推出一个。</span>
+      </figcaption>
+    </figure>
+
+    <div class="marked">
+      <span class="ring"></span>
+      <span>已为你标注 <b id="kcount">0</b> 个术语 · <b id="wcount">0</b> 组词级对照 · 选单词看对应词，选一段看整句译文</span>
+    </div>
+  </header>
+
+  <article class="body">
+
+    <p class="lede" lang="en"><span class="seg" data-a="L1">Four phases, two diamonds, one pinch in the middle: the shape the Design Council drew in 2004 is still the shape most teams think in.</span> <span class="seg" data-a="L2">Its argument is not about tools. It is about when to widen and when to commit.</span> <span class="seg" data-a="L3">What follows is the model in plain terms, phase by phase.</span></p>
+    <p class="lede-cn"><span class="seg" data-a="L1">四个阶段、两个菱形、中间收窄一次——设计委员会 2004 年画下的这张图，至今仍是多数团队思考的形状。</span><span class="seg" data-a="L2">它主张的不是用什么工具，而是什么时候该铺开、什么时候该定下来。</span><span class="seg" data-a="L3">下面把这个模型逐段说清楚。</span></p>
+
+    <section class="sec">
+      <div class="sec-head">
+        <span class="sec-num">01</span>
+        <div>
+          <h2 lang="en">A Model That Became a Language</h2>
+          <span class="sec-cn">一个模型，成了通用语</span>
+        </div>
+      </div>
+      <div class="en" lang="en">
+        <p><span class="seg" data-a="a1">The Double Diamond is one of the most influential visual models of the design process, formalised and released by the British Design Council in 2004.</span> <span class="seg" data-a="a2">Rooted in the theory of <span class="k" data-k="diverge">divergent and convergent thinking</span>, it has become a universal language for designers, UX teams and innovators across product, service and spatial design.</span></p>
+      </div>
+      <div class="tr" lang="zh-CN">
+        <span class="tag">中译</span>
+        <p class="zh"><span class="seg" data-a="a1">双钻模型是设计过程中最有影响力的可视化模型之一，由英国设计委员会于 2004 年正式提出并发布。</span><span class="seg" data-a="a2">它扎根于<span data-k="diverge">发散思维与收敛思维</span>的理论，如今已成为设计师、UX 团队，以及产品、服务与空间设计领域创新者之间的通用语言。</span></p>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head">
+        <span class="sec-num">02</span>
+        <div>
+          <h2 lang="en">Two Things, Two Diamonds</h2>
+          <span class="sec-cn">两件事，两个菱形</span>
+        </div>
+      </div>
+      <div class="en" lang="en">
+        <p><span class="seg" data-a="a1">Its core value lies in separating “designing the right thing” from “designing the thing right”,</span> <span class="seg" data-a="a2">splitting the creative journey into two connected diamonds and four sequential phases: Discover, Define, Develop and Deliver.</span></p>
+      </div>
+      <div class="tr" lang="zh-CN">
+        <span class="tag">中译</span>
+        <p class="zh"><span class="seg" data-a="a1">它的核心价值，在于把「做对的事」与「把事做对」分开，</span><span class="seg" data-a="a2">把整段创造过程拆成两个相连的菱形、四个依次展开的阶段——发现、定义、开发、交付。</span></p>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head">
+        <span class="sec-num">03</span>
+        <div>
+          <h2 lang="en">The First Diamond</h2>
+          <span class="sec-cn">先把问题找对</span>
+        </div>
+      </div>
+      <div class="en" lang="en">
+        <p><span class="seg" data-a="a1">The first diamond belongs to the <span class="k" data-k="pspace">problem space</span>.</span> <span class="seg" data-a="a2">In the Discover phase, teams adopt divergent thinking: they conduct open-ended user research, observe behaviours, interview stakeholders and collect raw insights without rushing to conclusions.</span> <span class="seg" data-a="a3">The goal is to expand perspective and uncover unspoken user needs rather than relying on assumptions.</span></p>
+        <p><span class="seg" data-a="a4">Next comes Define, a convergent stage.</span> <span class="seg" data-a="a5">Researchers synthesise messy findings, filter noise, and distill observations into a clear, validated problem statement or <span class="k" data-k="brief">design brief</span>.</span> <span class="seg" data-a="a6">This checkpoint prevents teams from building solutions for the wrong challenge, a common pitfall in creative projects.</span></p>
+      </div>
+      <div class="tr" lang="zh-CN">
+        <span class="tag">中译</span>
+        <p class="zh"><span class="seg" data-a="a1">第一个菱形属于<span data-k="pspace">问题空间</span>。</span><span class="seg" data-a="a2">在「发现」阶段，团队采用发散思维：做开放式的用户研究、观察行为、访谈利益相关者，收集原始的洞察，而不急着下结论。</span><span class="seg" data-a="a3">目标是拓宽视野、找出那些没说出口的用户需求，而不是依赖假设。</span></p>
+        <p class="zh"><span class="seg" data-a="a4">接下来是「定义」，一个收敛的阶段。</span><span class="seg" data-a="a5">研究者把杂乱的研究结果综合起来，滤掉噪声，把观察提炼成一个清晰、经过验证的问题陈述或<span data-k="brief">设计任务书</span>。</span><span class="seg" data-a="a6">这道关卡让团队不至于为错误的问题造解决方案——那是创造性项目里最常见的坑。</span></p>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head">
+        <span class="sec-num">04</span>
+        <div>
+          <h2 lang="en">The Second Diamond</h2>
+          <span class="sec-cn">再把方案做对</span>
+        </div>
+      </div>
+      <div class="en" lang="en">
+        <p><span class="seg" data-a="a1">The second diamond shifts into the <span class="k" data-k="sspace">solution space</span>.</span> <span class="seg" data-a="a2">Develop opens another divergent cycle: designers brainstorm, sketch, prototype and co-create multiple possible responses to the defined problem.</span> <span class="seg" data-a="a3">Rough ideas are encouraged here, and rapid user testing helps eliminate weak concepts early.</span></p>
+        <p><span class="seg" data-a="a4">Finally, Deliver uses convergent thinking again.</span> <span class="seg" data-a="a5">Teams refine promising prototypes, fix flaws, prepare for rollout, and launch the finished product or service.</span> <span class="seg" data-a="a6">Even after release, feedback loops often feed new insights back into Discovery, making the model <span class="k" data-k="iterative">iterative</span> rather than strictly linear.</span></p>
+      </div>
+      <div class="tr" lang="zh-CN">
+        <span class="tag">中译</span>
+        <p class="zh"><span class="seg" data-a="a1">第二个菱形转入<span data-k="sspace">解决方案空间</span>。</span><span class="seg" data-a="a2">「开发」开启又一轮发散：设计师头脑风暴、画草图、做原型、协同创造，为已经定义的问题给出多种可能的回应。</span><span class="seg" data-a="a3">这个阶段鼓励粗糙的想法，而快速的用户测试能及早淘汰站不住的概念。</span></p>
+        <p class="zh"><span class="seg" data-a="a4">最后，「交付」再次回到收敛思维。</span><span class="seg" data-a="a5">团队打磨有希望的原型、修补缺陷、为上线做准备，把成品或服务推出去。</span><span class="seg" data-a="a6">即便发布之后，反馈回路也常把新的洞察送回「发现」——所以这个模型是<span data-k="iterative">迭代</span>的，而不是一条严格的直线。</span></p>
+      </div>
+    </section>
+
+    <figure class="pull">
+      <blockquote lang="en">It does not dictate specific tools; it only clarifies when to explore broadly and when to narrow down.</blockquote>
+      <figcaption>— On the Double Diamond’s restraint<span class="pull-cn">关于这个模型的分寸</span></figcaption>
+    </figure>
+
+    <section class="sec">
+      <div class="sec-head">
+        <span class="sec-num">05</span>
+        <div>
+          <h2 lang="en">Why It Still Holds</h2>
+          <span class="sec-cn">它为什么还站得住</span>
+        </div>
+      </div>
+      <div class="en" lang="en">
+        <p><span class="seg" data-a="a1">What makes the Double Diamond enduring is its simplicity and flexibility.</span> <span class="seg" data-a="a2">It does not dictate specific tools; it only clarifies when to explore broadly and when to narrow down.</span> <span class="seg" data-a="a3">It balances creativity with discipline, keeping users at the centre of decision-making.</span></p>
+        <p><span class="seg" data-a="a4">While it is not a rigid rulebook, it offers shared structure for cross-disciplinary teams to align their work, communicate progress and avoid <span class="k" data-k="bias">solution bias</span>.</span> <span class="seg" data-a="a5">For modern design practice, it remains a foundational map for turning ambiguous human needs into thoughtful, tested outcomes.</span></p>
+      </div>
+      <div class="tr" lang="zh-CN">
+        <span class="tag">中译</span>
+        <p class="zh"><span class="seg" data-a="a1">双钻模型之所以能立得住，在于它既简单又灵活。</span><span class="seg" data-a="a2">它不规定必须用哪些工具，只讲清什么时候该广泛探索、什么时候该收窄。</span><span class="seg" data-a="a3">它让创造力与纪律保持平衡，并始终把用户放在决策的中心。</span></p>
+        <p class="zh"><span class="seg" data-a="a4">它不是一本必须照做的规则手册，却为跨学科团队提供了一套共同的结构：对齐各自的工作、沟通进展、避开<span data-k="bias">「方案先行」的偏见</span>。</span><span class="seg" data-a="a5">对当代设计实践而言，它仍是一张基础地图——把含糊的人类需求，变成经过思考、经过检验的成果。</span></p>
+      </div>
+    </section>
+
+    <div class="end-mark">END</div>
+
+    <section class="foot">
+
+      <div class="box-title" lang="en">Glossary <small>本章术语</small></div>
+      <dl class="glossary">
+        <div>
+          <dt lang="en">The Double Diamond<span class="dt-cn">双钻模型</span></dt>
+          <dd>英国设计委员会 2004 年发布的设计过程模型。两个菱形分别对应问题空间与解决方案空间，各含一次发散与一次收敛。</dd>
+        </div>
+        <div>
+          <dt lang="en">Divergent Thinking<span class="dt-cn">发散思维</span></dt>
+          <dd>先把可能性摊开：广泛收集、不急于判断。对应 Discover 与 Develop 两个阶段。</dd>
+        </div>
+        <div>
+          <dt lang="en">Convergent Thinking<span class="dt-cn">收敛思维</span></dt>
+          <dd>再把可能性收窄：筛选、取舍、定下一个。对应 Define 与 Deliver 两个阶段。</dd>
+        </div>
+        <div>
+          <dt lang="en">Problem Space<span class="dt-cn">问题空间</span></dt>
+          <dd>第一个菱形所在的范围。这里要回答的是「我们在解决什么」，而不是「怎么解决」。</dd>
+        </div>
+        <div>
+          <dt lang="en">Solution Space<span class="dt-cn">解决方案空间</span></dt>
+          <dd>第二个菱形所在的范围。问题已经定住，这里要回答的是「用哪种做法回应它」。</dd>
+        </div>
+        <div>
+          <dt lang="en">Design Brief<span class="dt-cn">设计任务书</span></dt>
+          <dd>Define 阶段的产出：一句经过验证的问题陈述。它是两个菱形之间那个收窄的点，也是整张图的枢纽。</dd>
+        </div>
+        <div>
+          <dt lang="en">Solution Bias<span class="dt-cn">方案先行</span></dt>
+          <dd>还没弄清问题就先爱上某个解法。双钻的第一颗菱形，主要就是为了拦住它。</dd>
+        </div>
+        <div>
+          <dt lang="en">Iterative Process<span class="dt-cn">迭代过程</span></dt>
+          <dd>发布之后的反馈会流回 Discover。所以四个阶段不是一个来回就结束的直线，而是一个可以再进去的环。</dd>
+        </div>
+      </dl>
+
+      <div class="colophon">
+        <span><b>DESIGN NOTES</b> · 设计思维工具 · 设计方法</span>
+        <span>November 2026 · No.01</span>
+      </div>
+    </section>
+
+  </article>
+</main>
+
+<script src="js/bilingual_reading/bilingual_reading_article.lexicon.js"></script>
+<script src="js/bilingual_reading/bilingual_reading_article.motion.js"></script>
+<script src="js/bilingual_reading/bilingual_reading_article.fold.js"></script>
+<script src="js/bilingual_reading/bilingual_reading_article.align.js"></script>
+<script src="js/bilingual_reading/bilingual_reading_article.stats.js"></script>
+<script src="js/bilingual_reading/bilingual_reading_article.mark.js?v=123"></script>
+</body>
+</html>
